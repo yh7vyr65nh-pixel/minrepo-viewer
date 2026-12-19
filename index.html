@@ -1,0 +1,119 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><title>みんれぽ｜店舗分析</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:800px;background:#f1f5f7;color:#132d40;font:15px -apple-system,sans-serif;padding-bottom:50px}header{background:#102d41;color:white;padding:22px 18px}small{color:#69e0c2;letter-spacing:3px}h1{font-size:23px;margin:6px 0 18px}section,article{background:white;border-radius:16px;margin:12px;padding:15px}input,select,button,.pick{font:inherit;font-size:16px;padding:10px 6px;border:1px solid #d4dee4;border-radius:10px;min-width:0;width:100%;color:inherit;background:white;min-height:44px}.pick,button{display:block;background:#007664;color:white;text-align:center;border:0;font-weight:bold}.pick{background:#65e6be;color:#102d41}#msg{margin-top:13px;font-size:13px;line-height:1.6}.pair{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}label{font-size:12px;color:#506776}select,input{display:block;margin-top:4px;color:#193246}b{font-size:18px}article{line-height:1.8;margin:8px 12px;overflow-wrap:anywhere}em{font-style:normal;color:#007664}strong{color:#b73742}#stats{background:#14394d;color:white;line-height:1.8}#stats b{color:#7ce9cd}footer{padding:0 14px}p{margin:3px 0;color:#547081;font-size:13px}button:disabled{opacity:.4}input[type=date]{appearance:none}
+</style>
+<header><small>MINREPO　 /　 MOBILE</small><h1>店舗データ</h1><form id="unlock"><label style="color:white">閲覧キー<input id="secret" type="password" placeholder="43文字のキーを貼り付け" autocomplete="off" required></label><button id="open" style="margin:10px 0">全店舗のデータを開く</button></form><details><summary>手元の CSV を使う</summary><label class="pick">CSV を開く・入れ替える<input hidden style="display:none" type=file id=file accept=".csv,text/csv"></label></details><div id=msg>閲覧キーは端末内でのみ使用します。</div></header>
+<main hidden id=main><section><label>店舗<select id=shop></select></label>
+<div class=pair><label>開始日<input type=date id=from></label><label>終了日<input type=date id=to></label><button id=latest>最新日</button><button id=all>全期間</button></div>
+<div class=pair><label>機種名<input id=model placeholder="部分一致"></label><label>台番号<input id=num inputmode=numeric placeholder="例 633"></label></div>
+<div class=pair><label>集計<select id=kind><option>店舗別</option><option>日別</option><option>機種別</option><option>台番号別</option><option>台別明細</option></select></label><label>並び順<select id=sort><option>標準</option><option>差枚が多い順</option><option>差枚が少ない順</option><option>G数が多い順</option></select></label></div></section>
+<section id=stats></section><div id=rows></div><footer><p id=page></p><div class=pair><button id=prev>← 前へ</button><button id=next>次へ →</button></div></footer></main>
+<script>
+const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('ja-JP'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let db,list=[],page=0
+function csv(line){
+ if(!line.includes('"'))return line.split(',')
+ let a=[],x='',q=false
+ for(let i=0;i<line.length;i++){let c=line[i];if(c=='"'){if(q&&line[i+1]=='"'){x+=c;i++}else q=!q}else if(c==','&&!q){a.push(x);x=''}else x+=c}
+ if(q)throw Error('改行を含む項目は未対応です')
+ return [...a,x]
+}
+async function* blocks(f){
+ if(f.getReader){let r=f.getReader();while(true){let {done,value}=await r.read();if(done)return;yield value}}
+ else for(let i=0;i<f.size;i+=524288)yield await f.slice(i,i+524288).arrayBuffer()
+}
+async function parse(file,progress){
+ let decoder=new TextDecoder('utf-8',{fatal:true}),tail='',chunks=[],n=0,head=true,stores=[],models=[],ids=new Map(),dates=[],days=new Map(),part
+ function id(map,arr,v){if(!map.has(v)){map.set(v,arr.length);arr.push(v)}return map.get(v)}
+ let iter=blocks(file),cur=await iter.next()
+ while(!cur.done){
+ let next=await iter.next()
+ let lines=(tail+decoder.decode(cur.value,{stream:!next.done})).split('\n')
+ tail=next.done?'':lines.pop();cur=next
+ for(let line of lines){
+ if(!line.trim())continue
+ let a=csv(line.trimEnd())
+ if(head){if(a.slice(0,11).join()!= '店舗名,都道府県,日付,曜日,機種名,台番号,G数,差枚,出率,BB,RB')throw Error('みんれぽ形式の CSV を選択してください');head=false;continue}
+ if(a.length<11||!a[0]||!/^\d{4}-\d\d-\d\d$/.test(a[2])||[5,6,7].some(k=>!a[k]||!Number.isInteger(+a[k])))throw Error((n+2)+' 行目を確認してください')
+ let s=stores.indexOf(a[0]);if(s<0)s=stores.push(a[0])-1
+ if(n%16384==0){part=new Int32Array(16384*9);chunks.push(part)}
+ part.set([s,id(days,dates,a[2]),id(ids,models,a[4]),+a[5],+a[6],+a[7],a[9]==''?-1:+a[9],a[10]==''?-1:+a[10],a[8]==''?-1:Math.round(+a[8]*100)],n%16384*9);n++
+ }
+ if(n%5000<3000)progress(n)
+ }
+ if(!n)throw Error('データがありません')
+ return {stores,models,dates,chunks,n}
+}
+function scan(fn){
+ let s=$('shop').selectedIndex-1
+ let left=db.n;for(let a of db.chunks)for(let i=0;i<a.length&&left>0;i+=9,left--){if(s<0||a[i]==s)fn(a,i,db.dates[a[i+1]])}
+}
+function range(all){let lo='9999',hi='';scan((a,i,d)=>{if(d<lo)lo=d;if(d>hi)hi=d});$('from').value=all?lo:hi;$('to').value=hi;search()}
+let detail=false
+function search(){
+ let lo=$('from').value,hi=$('to').value,q=$('model').value.trim(),num=$('num').value.trim(),k=$('kind').selectedIndex,sort=$('sort').selectedIndex,groups=new Map(),total=0,g=0,n=0,w=0
+ detail=k==4;list=[];page=0
+ let matches=db.models.map(m=>m.includes(q))
+ scan((a,i,d)=>{
+ if(d<lo||d>hi||!matches[a[i+2]]||num&&+num!=a[i+3])return
+ let x=a[i+5],y=a[i+4],s=db.stores[a[i]]
+ total+=x;g+=y;n++;w+=x>0
+ if(detail){list.push({a,i,x,y,d});return}
+ let label=[s,d,db.models[a[i+2]],a[i+3]+' 番台'][k],key=a[i]+'|'+label
+ let r=groups.get(key)
+ if(!r){r={s,label,x:0,y:0,n:0,w:0};groups.set(key,r)}
+ r.n++;r.x+=x;r.y+=y;r.w+=x>0
+ })
+ if(!detail)list=Array.from(groups.values())
+ list.sort((a,b)=>sort==1?b.x-a.x:sort==2?a.x-b.x:sort==3?b.y-a.y:detail?b.d.localeCompare(a.d):k==1?b.label.localeCompare(a.label):b.x-a.x)
+ $('stats').innerHTML=n?'総差枚　<b>'+fmt(total)+' 枚</b>　'+fmt(n)+' 件<br>平均 '+fmt(Math.round(total/n))+' 枚　勝率 '+(100*w/n).toFixed(1)+'%<br>総G数 '+fmt(g):'該当する実績がありません'
+ render()
+}
+function render(){
+ $('rows').innerHTML=list.slice(page*30,page*30+30).map(r=>{
+ let title,sub,info
+ if(detail){let {a,i,d}=r;title=a[i+3]+' 番台　'+db.models[a[i+2]];sub=d+'　'+db.stores[a[i]];info='BB '+(a[i+6]<0?'—':a[i+6])+'　RB '+(a[i+7]<0?'—':a[i+7])+'　出率 '+(a[i+8]<0?'—':a[i+8]/100+'%')}
+ else{title=r.label;sub=(title==r.s?'':r.s+'　')+fmt(r.n)+' 件';info='平均 '+fmt(Math.round(r.x/r.n))+' 枚　勝率 '+(100*r.w/r.n).toFixed(1)+'%'}
+ let tag=r.x<0?'strong':'em'
+ return '<article><p>'+esc(sub)+'</p><b>'+esc(title)+'</b><br><'+tag+'>'+fmt(r.x)+' 枚</'+tag+'>　'+fmt(r.y)+' G<p>'+info+'</p></article>'
+ }).join('')
+ $('page').textContent=fmt(list.length)+' 行　'+(list.length?page+1:0)+' / '+Math.ceil(list.length/30)+' ページ'
+ $('next').disabled=(page+1)*30>=list.length;$('prev').disabled=!page
+}
+$('prev').onclick=()=>{page--;render();$('stats').scrollIntoView()}
+$('next').onclick=()=>{page++;render();$('stats').scrollIntoView()}
+$('all').onclick=()=>range(true);$('latest').onclick=$('shop').onchange=()=>range(false)
+for(let key of ['kind','sort','from','to','num','model'])$(key).onchange=search
+$('file').onchange=e=>loadFile(e.target.files[0]);
+async function loadFile(f){let e={target:$('file')}
+ if(!f)return
+ e.target.disabled=true
+ try{
+ db=await parse(f,n=>$('msg').textContent='読み込み中　'+fmt(n)+' 件')
+ $('msg').textContent=db.stores.length+' 店舗　'+fmt(db.n)+' 件　端末内で表示中'
+ $('shop').replaceChildren(...['全店舗',...db.stores].map(x=>new Option(x,x)))
+ $('model').value=$('num').value='';$('main').hidden=false;range(false)
+ }catch(err){$('msg').textContent='読み込み失敗　'+err.message}
+ finally{e.target.value='';e.target.disabled=false}
+}
+$('unlock').onsubmit=async event=>{
+ event.preventDefault()
+ let msg=$('msg'),btn=$('open'),pass=$('secret').value.trim()
+ if(!/^[a-zA-Z0-9_-]{43}$/.test(pass)){msg.textContent='43文字の閲覧キーを確認してください';return}
+ btn.disabled=true
+ try{
+ msg.textContent='暗号化データを取得しています…'
+ let res=await fetch('./records.bin',{cache:'no-store'})
+ if(!res.ok)throw Error('データを取得できません。通信状況を確認してください。')
+ let b=new Uint8Array(await res.arrayBuffer())
+ let raw=Uint8Array.from(atob(pass.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0))
+ let key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+ let data=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},key,b.subarray(12))
+ $('secret').value=''
+ if(typeof DecompressionStream==='undefined')throw Error('Safari を最新版に更新してください')
+ await loadFile(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip')))
+ if(!$('main').hidden)$('unlock').hidden=true
+ }catch(err){msg.textContent=err.name==='OperationError'?'閲覧キーまたはデータが正しくありません':err.message}
+ finally{btn.disabled=false}
+}
+</script></html>
