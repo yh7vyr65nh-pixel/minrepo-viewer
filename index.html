@@ -1,13 +1,13 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><title>みんれぽ｜店舗分析</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:800px;background:#f1f5f7;color:#132d40;font:15px -apple-system,sans-serif;padding-bottom:50px}header{background:#102d41;color:white;padding:22px 18px}small{color:#69e0c2;letter-spacing:3px}h1{font-size:23px;margin:6px 0 18px}section,article{background:white;border-radius:16px;margin:12px;padding:15px}input,select,button,.pick{font:inherit;font-size:16px;padding:10px 6px;border:1px solid #d4dee4;border-radius:10px;min-width:0;width:100%;color:inherit;background:white;min-height:44px}.pick,button{display:block;background:#007664;color:white;text-align:center;border:0;font-weight:bold}.pick{background:#65e6be;color:#102d41}#msg{margin-top:13px;font-size:13px;line-height:1.6}.pair{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}label{font-size:12px;color:#506776}select,input{display:block;margin-top:4px;color:#193246}b{font-size:18px}article{line-height:1.8;margin:8px 12px;overflow-wrap:anywhere}em{font-style:normal;color:#007664}strong{color:#b73742}#stats{background:#14394d;color:white;line-height:1.8}#stats b{color:#7ce9cd}footer{padding:0 14px}p{margin:3px 0;color:#547081;font-size:13px}button:disabled{opacity:.4}input[type=date]{appearance:none}
-</style>
-<header><small>MINREPO　 /　 MOBILE</small><h1>店舗データ</h1><form id="unlock"><label style="color:white">閲覧キー<input id="secret" type="password" placeholder="43文字のキーを貼り付け" autocomplete="off" required></label><button id="open" style="margin:10px 0">全店舗のデータを開く</button></form><details><summary>手元の CSV を使う</summary><label class="pick">CSV を開く・入れ替える<input hidden style="display:none" type=file id=file accept=".csv,text/csv"></label></details><div id=msg>閲覧キーは端末内でのみ使用します。</div></header>
-<main hidden id=main><section><label>店舗<select id=shop></select></label>
+*{box-sizing:border-box}body{margin:auto;max-width:800px;background:#f1f5f7;color:#132d40;font:15px -apple-system,sans-serif;padding-bottom:50px}header{background:#102d41;color:white;padding:22px 18px}small{color:#69e0c2;letter-spacing:3px}h1{font-size:23px;margin:6px 0 18px}section,article{background:white;border-radius:16px;margin:12px;padding:15px}input,select,button,.pick{font:inherit;font-size:16px;padding:10px 6px;border:1px solid #d4dee4;border-radius:10px;min-width:0;width:100%;color:inherit;background:white;min-height:44px}.pick,button{display:block;background:#007664;color:white;text-align:center;border:0;font-weight:bold}.pick{background:#65e6be;color:#102d41}#msg{margin-top:13px;font-size:13px;line-height:1.6}.pair{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}label{font-size:12px;color:#506776}select,input{display:block;margin-top:4px;color:#193246}b{font-size:18px}article{line-height:1.8;margin:8px 12px;overflow-wrap:anywhere}em{font-style:normal;color:#007664}strong{color:#b73742}#stats{background:#14394d;color:white;line-height:1.8}#stats b{color:#7ce9cd}footer{padding:0 14px}p{margin:3px 0;color:#547081;font-size:13px}button:disabled{opacity:.4}[hidden]{display:none!important}input[type=date]{appearance:none}
+#remember{display:inline-block;width:20px;min-height:20px;vertical-align:middle}#slider{accent-color:#007664;padding:0}#point{color:#007664}#forget{background:none;color:white;text-decoration:underline}#chart{overflow:hidden}#star{font-size:14px}#fav{margin:0}article b{word-break:break-word}</style>
+<header><small>MINREPO　 /　 MOBILE</small><h1>店舗データ <small style="font-size:11px">V2</small></h1><form id="unlock"><label style="color:white">閲覧キー<input id="secret" type="password" placeholder="43文字のキーを貼り付け" autocomplete="off" required></label><label style="color:white"><input type=checkbox id=remember> この端末にキーを保存（共有端末ではオフ）</label><button id="open" style="margin:10px 0">全店舗のデータを開く</button></form><button id=forget hidden>保存したキーを削除</button><details><summary>手元の CSV を使う</summary><label class="pick">CSV を開く・入れ替える<input hidden style="display:none" type=file id=file accept=".csv,text/csv"></label></details><div id=msg>閲覧キーは端末内でのみ使用します。</div></header>
+<main hidden id=main><section><div class=pair><select id=fav aria-label="お気に入り"></select><button id=star>☆ 条件を登録・解除</button></div><p>店舗と機種名をこの端末に保存</p><label>店舗<select id=shop></select></label>
 <div class=pair><label>開始日<input type=date id=from></label><label>終了日<input type=date id=to></label><button id=latest>最新日</button><button id=all>全期間</button></div>
 <div class=pair><label>機種名<input id=model placeholder="部分一致"></label><label>台番号<input id=num inputmode=numeric placeholder="例 633"></label></div>
-<div class=pair><label>集計<select id=kind><option>店舗別</option><option>日別</option><option>機種別</option><option>台番号別</option><option>台別明細</option></select></label><label>並び順<select id=sort><option>標準</option><option>差枚が多い順</option><option>差枚が少ない順</option><option>G数が多い順</option></select></label></div></section>
-<section id=stats></section><div id=rows></div><footer><p id=page></p><div class=pair><button id=prev>← 前へ</button><button id=next>次へ →</button></div></footer></main>
+<div class=pair><label>集計<select id=kind><option>店舗別</option><option>日別</option><option>機種別</option><option>台番号別</option><option>台別明細</option><option>曜日別</option><option>日付末尾別</option><option>台番号末尾別</option><option>機種ランキング</option></select></label><label>並び順<select id=sort><option>標準</option><option>差枚が多い順</option><option>差枚が少ない順</option><option>G数が多い順</option><option>平均差枚順</option><option>勝率順</option></select></label></div><div class=pair><label>特定日<select id=special><option>すべての日</option><option>末尾 0 の日</option><option>末尾 1 の日</option><option>末尾 2 の日</option><option>末尾 3 の日</option><option>末尾 4 の日</option><option>末尾 5 の日</option><option>末尾 6 の日</option><option>末尾 7 の日</option><option>末尾 8 の日</option><option>末尾 9 の日</option><option>ゾロ目（11・22日）</option></select></label><label>曜日<select id=week><option>全曜日</option><option>日曜日</option><option>月曜日</option><option>火曜日</option><option>水曜日</option><option>木曜日</option><option>金曜日</option><option>土曜日</option></select></label></div></section>
+<section id=stats></section><section id=chart><b>差枚推移</b><select id=curve aria-label="差枚推移"><option>累計差枚</option><option>日ごとの総差枚</option></select><div id=graph></div><p id=axis></p><input type=range min=0 id=slider aria-label="グラフの日付"><b id=point></b><p>絞り込み後の合計。スライダーで日付を選択。</p></section><div id=rows></div><footer><p id=page></p><div class=pair><button id=prev>← 前へ</button><button id=next>次へ →</button></div></footer></main>
 <script>
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('ja-JP'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 let db,list=[],page=0
@@ -49,31 +49,70 @@ function scan(fn){
  let left=db.n;for(let a of db.chunks)for(let i=0;i<a.length&&left>0;i+=9,left--){if(s<0||a[i]==s)fn(a,i,db.dates[a[i+1]])}
 }
 function range(all){let lo='9999',hi='';scan((a,i,d)=>{if(d<lo)lo=d;if(d>hi)hi=d});$('from').value=all?lo:hi;$('to').value=hi;search()}
+const prefix='minrepo.v2.'
+function readPref(k){try{return localStorage.getItem(prefix+k)||''}catch{return ''}}
+function savePref(k,v){try{if(v)localStorage.setItem(prefix+k,v);else localStorage.removeItem(prefix+k)}catch{alert('この端末では保存できません')}}
+function favorites(){
+ let a=JSON.parse(readPref('fav')||'[]')
+ $('fav').replaceChildren(new Option('★ 保存した条件を選択',''),...a.map((v,i)=>new Option((v[0]||'全店舗')+' / '+(v[1]||'全機種'),i)))
+ return a
+}
+$('star').onclick=()=>{
+ let a=favorites(),v=[$('shop').selectedIndex?$('shop').value:'',$('model').value.trim()]
+ if(!v[0]&&!v[1])return alert('店舗を選ぶか、機種名を入力してください')
+ let i=a.findIndex(x=>x[0]==v[0]&&x[1]==v[1])
+ if(i<0)a.unshift(v);else if(confirm('このお気に入りを削除しますか？'))a.splice(i,1)
+ savePref('fav',JSON.stringify(a));favorites()
+}
+$('fav').onchange=()=>{
+ let i=$('fav').value;if(!i)return
+ let [s,m]=favorites()[+i]
+ if(s&&!db.stores.includes(s))return alert('現在のデータに店舗がありません')
+ $('shop').selectedIndex=s?db.stores.indexOf(s)+1:0;$('model').value=m;$('num').value='';search()
+}
+$('forget').onclick=()=>{savePref('key','');$('secret').value='';$('remember').checked=false;$('forget').hidden=true}
+$('secret').value=readPref('key');$('remember').checked=!!$('secret').value;$('forget').hidden=!$('remember').checked
+function plot(days){
+ let a=Array.from(days).sort((x,y)=>x[0].localeCompare(y[0])),sum=0
+ $('chart').hidden=!a.length;if(!a.length)return
+ let values=a.map(x=>$('curve').selectedIndex?x[1]:sum+=x[1])
+ let hi=Math.max(0,...values),lo=Math.min(0,...values),y=v=>12+112*(hi-v)/(hi-lo||1),x=i=>8+i*304/Math.max(1,a.length-1)
+ let pts=values.map((v,i)=>x(i)+','+y(v)).join(' ')
+ $('graph').innerHTML='<svg viewBox="0 0 320 138" width="100%" aria-label="差枚推移"><path d="M0 '+y(0)+' h320" stroke="#91a8b2" stroke-dasharray="4 3"/><polyline points="'+pts+'" fill="none" stroke="#007664" stroke-width="2"/><circle id="dot" r="4" fill="#e76d39"/></svg>'
+ function point(i){$('dot').setAttribute('cx',x(i));$('dot').setAttribute('cy',y(values[i]));$('point').textContent=a[i][0]+'　'+fmt(values[i])+' 枚'}
+ $('slider').max=a.length-1;$('slider').value=a.length-1;$('slider').disabled=a.length<2;$('slider').oninput=()=>point(+$('slider').value);point(a.length-1)
+ $('axis').textContent=a[0][0]+' ～ '+a[a.length-1][0]+'　実績 '+a.length+' 日'
+}
+
 let detail=false
 function search(){
  let lo=$('from').value,hi=$('to').value,q=$('model').value.trim(),num=$('num').value.trim(),k=$('kind').selectedIndex,sort=$('sort').selectedIndex,groups=new Map(),total=0,g=0,n=0,w=0
+ let days=new Map(),week=$('week').selectedIndex,special=$('special').selectedIndex
+ let wd=new Map(db.dates.map(d=>[d,new Date(d+'T00:00:00Z').getUTCDay()]))
  detail=k==4;list=[];page=0
  let matches=db.models.map(m=>m.includes(q))
  scan((a,i,d)=>{
  if(d<lo||d>hi||!matches[a[i+2]]||num&&+num!=a[i+3])return
+ if(week&&wd.get(d)!=week-1||special&&(special==11?!['11','22'].includes(d.slice(-2)):+d.slice(-1)!=special-1))return
+ days.set(d,(days.get(d)||0)+a[i+5])
  let x=a[i+5],y=a[i+4],s=db.stores[a[i]]
  total+=x;g+=y;n++;w+=x>0
  if(detail){list.push({a,i,x,y,d});return}
- let label=[s,d,db.models[a[i+2]],a[i+3]+' 番台'][k],key=a[i]+'|'+label
+ let label=[s,d,db.models[a[i+2]],a[i+3]+' 番台',null,'日月火水木金土'[wd.get(d)]+'曜日','日付末尾 '+d.slice(-1),'台番末尾 '+a[i+3]%10,db.models[a[i+2]]][k],key=a[i]+'|'+label
  let r=groups.get(key)
  if(!r){r={s,label,x:0,y:0,n:0,w:0};groups.set(key,r)}
  r.n++;r.x+=x;r.y+=y;r.w+=x>0
  })
  if(!detail)list=Array.from(groups.values())
- list.sort((a,b)=>sort==1?b.x-a.x:sort==2?a.x-b.x:sort==3?b.y-a.y:detail?b.d.localeCompare(a.d):k==1?b.label.localeCompare(a.label):b.x-a.x)
+ list.sort((a,b)=>sort==4&&!detail?b.x/b.n-a.x/a.n:sort==5&&!detail?b.w/b.n-a.w/a.n:sort==1?b.x-a.x:sort==2?a.x-b.x:sort==3?b.y-a.y:detail?b.d.localeCompare(a.d):k==1?b.label.localeCompare(a.label):b.x-a.x)
  $('stats').innerHTML=n?'総差枚　<b>'+fmt(total)+' 枚</b>　'+fmt(n)+' 件<br>平均 '+fmt(Math.round(total/n))+' 枚　勝率 '+(100*w/n).toFixed(1)+'%<br>総G数 '+fmt(g):'該当する実績がありません'
- render()
+ plot(days);render()
 }
 function render(){
- $('rows').innerHTML=list.slice(page*30,page*30+30).map(r=>{
+ $('rows').innerHTML=list.slice(page*30,page*30+30).map((r,j)=>{
  let title,sub,info
  if(detail){let {a,i,d}=r;title=a[i+3]+' 番台　'+db.models[a[i+2]];sub=d+'　'+db.stores[a[i]];info='BB '+(a[i+6]<0?'—':a[i+6])+'　RB '+(a[i+7]<0?'—':a[i+7])+'　出率 '+(a[i+8]<0?'—':a[i+8]/100+'%')}
- else{title=r.label;sub=(title==r.s?'':r.s+'　')+fmt(r.n)+' 件';info='平均 '+fmt(Math.round(r.x/r.n))+' 枚　勝率 '+(100*r.w/r.n).toFixed(1)+'%'}
+ else{title=($('kind').selectedIndex==8?(page*30+j+1)+'位　':'')+r.label;sub=(title==r.s?'':r.s+'　')+fmt(r.n)+' 件';info='平均 '+fmt(Math.round(r.x/r.n))+' 枚　勝率 '+(100*r.w/r.n).toFixed(1)+'%'}
  let tag=r.x<0?'strong':'em'
  return '<article><p>'+esc(sub)+'</p><b>'+esc(title)+'</b><br><'+tag+'>'+fmt(r.x)+' 枚</'+tag+'>　'+fmt(r.y)+' G<p>'+info+'</p></article>'
  }).join('')
@@ -83,7 +122,8 @@ function render(){
 $('prev').onclick=()=>{page--;render();$('stats').scrollIntoView()}
 $('next').onclick=()=>{page++;render();$('stats').scrollIntoView()}
 $('all').onclick=()=>range(true);$('latest').onclick=$('shop').onchange=()=>range(false)
-for(let key of ['kind','sort','from','to','num','model'])$(key).onchange=search
+for(let key of ['kind','sort','from','to','num','model','week','special','curve'])$(key).onchange=search
+$('kind').onchange=()=>{let detailMode=$('kind').selectedIndex==4;for(let i of [4,5])$('sort').options[i].disabled=detailMode;if(detailMode&&$('sort').selectedIndex>3)$('sort').selectedIndex=0;search()}
 $('file').onchange=e=>loadFile(e.target.files[0]);
 async function loadFile(f){let e={target:$('file')}
  if(!f)return
@@ -91,7 +131,7 @@ async function loadFile(f){let e={target:$('file')}
  try{
  db=await parse(f,n=>$('msg').textContent='読み込み中　'+fmt(n)+' 件')
  $('msg').textContent=db.stores.length+' 店舗　'+fmt(db.n)+' 件　端末内で表示中'
- $('shop').replaceChildren(...['全店舗',...db.stores].map(x=>new Option(x,x)))
+ favorites();$('shop').replaceChildren(...['全店舗',...db.stores].map(x=>new Option(x,x)))
  $('model').value=$('num').value='';$('main').hidden=false;range(false)
  }catch(err){$('msg').textContent='読み込み失敗　'+err.message}
  finally{e.target.value='';e.target.disabled=false}
@@ -109,7 +149,7 @@ $('unlock').onsubmit=async event=>{
  let raw=Uint8Array.from(atob(pass.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0))
  let key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
  let data=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},key,b.subarray(12))
- $('secret').value=''
+ savePref('key',$('remember').checked?pass:'');$('forget').hidden=!$('remember').checked; $('secret').value=''
  if(typeof DecompressionStream==='undefined')throw Error('Safari を最新版に更新してください')
  await loadFile(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip')))
  if(!$('main').hidden)$('unlock').hidden=true
