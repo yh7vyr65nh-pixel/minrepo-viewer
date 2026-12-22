@@ -1,13 +1,23 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><title>みんれぽ｜店舗分析</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:800px;background:#f1f5f7;color:#132d40;font:15px -apple-system,sans-serif;padding-bottom:50px}header{background:#102d41;color:white;padding:22px 18px}small{color:#69e0c2;letter-spacing:3px}h1{font-size:23px;margin:6px 0 18px}section,article{background:white;border-radius:16px;margin:12px;padding:15px}input,select,button,.pick{font:inherit;font-size:16px;padding:10px 6px;border:1px solid #d4dee4;border-radius:10px;min-width:0;width:100%;color:inherit;background:white;min-height:44px}.pick,button{display:block;background:#007664;color:white;text-align:center;border:0;font-weight:bold}.pick{background:#65e6be;color:#102d41}#msg{margin-top:13px;font-size:13px;line-height:1.6}.pair{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}label{font-size:12px;color:#506776}select,input{display:block;margin-top:4px;color:#193246}b{font-size:18px}article{line-height:1.8;margin:8px 12px;overflow-wrap:anywhere}em{font-style:normal;color:#007664}strong{color:#b73742}#stats{background:#14394d;color:white;line-height:1.8}#stats b{color:#7ce9cd}footer{padding:0 14px}p{margin:3px 0;color:#547081;font-size:13px}button:disabled{opacity:.4}[hidden]{display:none!important}input[type=date]{appearance:none}
-#remember{display:inline-block;width:20px;min-height:20px;vertical-align:middle}#slider{accent-color:#007664;padding:0}#point{color:#007664}#forget{background:none;color:white;text-decoration:underline}#chart{overflow:hidden}#star{font-size:14px}#fav{margin:0}article b{word-break:break-word}</style>
-<header><small>MINREPO　 /　 MOBILE</small><h1>店舗データ <small style="font-size:11px">V2</small></h1><form id="unlock"><label style="color:white">閲覧キー<input id="secret" type="password" placeholder="43文字のキーを貼り付け" autocomplete="off" required></label><label style="color:white"><input type=checkbox id=remember> この端末にキーを保存（共有端末ではオフ）</label><button id="open" style="margin:10px 0">全店舗のデータを開く</button></form><button id=forget hidden>保存したキーを削除</button><details><summary>手元の CSV を使う</summary><label class="pick">CSV を開く・入れ替える<input hidden style="display:none" type=file id=file accept=".csv,text/csv"></label></details><div id=msg>閲覧キーは端末内でのみ使用します。</div></header>
+#remember{display:inline-block;width:20px;min-height:20px;vertical-align:middle}#slider{accent-color:#007664;padding:0}#point{color:#007664}#forget{background:none;color:white;text-decoration:underline}#chart{overflow:hidden}#star{font-size:14px}#fav{margin:0}article b{word-break:break-word}#analysis{padding:14px 11px;line-height:1.5}#analysis button{font-size:clamp(12px,3.4vw,15px);padding:3px;min-height:42px}#analysis select{font-size:16px;text-overflow:ellipsis}#analysis p{margin:9px 1px;line-height:1.6}.cap{font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:space-between}.cap span{font-weight:500;font-size:11px;color:#496779}.switch,.triple,.month{display:grid;gap:4px;margin:10px 0;grid-template-columns:1fr 1.24fr 1.1fr}.switch{background:#eaf0f3;border-radius:12px;padding:4px}.switch button,.triple button,.month button{background:transparent;color:#244359}.switch button[aria-pressed=true]{background:#12384d;color:#fff}.triple button,.month button{background:#e0f4ef;color:#006357}.month{grid-template-columns:46px 1fr 46px}.month select{text-align:center;margin:0}#analysis h3{font-size:14px;margin:14px 0 7px}#matrix,#dates{display:grid;gap:3px;align-items:stretch;font-variant-numeric:tabular-nums}#matrix{grid-template-columns:18px repeat(7,minmax(0,1fr))}#dates{grid-template-columns:repeat(7,minmax(0,1fr))}#analysis .tile{padding:0;border-radius:7px;display:grid;align-content:center;justify-items:center;font-size:clamp(9px,2.55vw,14px);line-height:1.5;min-height:38px;letter-spacing:-.3px}#dates .tile{min-height:51px}#analysis .tile i{font-size:13px;font-weight:500;font-style:normal}#analysis .tile:disabled{opacity:1;color:#83959e;background:#f2f5f7}.col{display:grid;place-items:center;font-size:12px;color:#526e7d;padding:3px 0}#analysis .sel{outline:2px solid #e18c23;outline-offset:-2px}#bars{max-height:425px;overflow:auto;margin-top:6px}#analysis .bar{display:grid;grid-template-columns:60px auto 83px;align-items:center;text-align:left;background:white;color:#193546;border-radius:6px;font-weight:500;border-bottom:1px solid #edf2f5}.bar span{position:relative;background:#f2f6f8;height:15px;border-radius:4px}.bar i{position:absolute;height:100%;border-radius:3px}.bar b{font-size:13px;text-align:right}.bar small{color:#577483;letter-spacing:0;font-size:10px;display:block}#inspect{padding:12px;background:#eff6f7;border-radius:12px;font-size:13px;line-height:1.9}#inspect b{font-size:15px}#inspect button{margin-top:5px}.legend{display:inline-block;height:10px;width:60px;background:linear-gradient(90deg,#ad3c47,#f4f6f7,#007664);border-radius:4px}</style>
+<header><small>MINREPO　 /　 MOBILE</small><h1>店舗データ <small style="font-size:11px">V3</small></h1><form id="unlock"><label style="color:white">閲覧キー<input id="secret" type="password" placeholder="43文字のキーを貼り付け" autocomplete="off" required></label><label style="color:white"><input type=checkbox id=remember> この端末にキーを保存（共有端末ではオフ）</label><button id="open" style="margin:10px 0">全店舗のデータを開く</button></form><button id=forget hidden>保存したキーを削除</button><details><summary>手元の CSV を使う</summary><label class="pick">CSV を開く・入れ替える<input hidden style="display:none" type=file id=file accept=".csv,text/csv"></label></details><div id=msg>閲覧キーは端末内でのみ使用します。</div></header>
 <main hidden id=main><section><div class=pair><select id=fav aria-label="お気に入り"></select><button id=star>☆ 条件を登録・解除</button></div><p>店舗と機種名をこの端末に保存</p><label>店舗<select id=shop></select></label>
 <div class=pair><label>開始日<input type=date id=from></label><label>終了日<input type=date id=to></label><button id=latest>最新日</button><button id=all>全期間</button></div>
 <div class=pair><label>機種名<input id=model placeholder="部分一致"></label><label>台番号<input id=num inputmode=numeric placeholder="例 633"></label></div>
 <div class=pair><label>集計<select id=kind><option>店舗別</option><option>日別</option><option>機種別</option><option>台番号別</option><option>台別明細</option><option>曜日別</option><option>日付末尾別</option><option>台番号末尾別</option><option>機種ランキング</option></select></label><label>並び順<select id=sort><option>標準</option><option>差枚が多い順</option><option>差枚が少ない順</option><option>G数が多い順</option><option>平均差枚順</option><option>勝率順</option></select></label></div><div class=pair><label>特定日<select id=special><option>すべての日</option><option>末尾 0 の日</option><option>末尾 1 の日</option><option>末尾 2 の日</option><option>末尾 3 の日</option><option>末尾 4 の日</option><option>末尾 5 の日</option><option>末尾 6 の日</option><option>末尾 7 の日</option><option>末尾 8 の日</option><option>末尾 9 の日</option><option>ゾロ目（11・22日）</option></select></label><label>曜日<select id=week><option>全曜日</option><option>日曜日</option><option>月曜日</option><option>火曜日</option><option>水曜日</option><option>木曜日</option><option>金曜日</option><option>土曜日</option></select></label></div></section>
-<section id=stats></section><section id=chart><b>差枚推移</b><select id=curve aria-label="差枚推移"><option>累計差枚</option><option>日ごとの総差枚</option></select><div id=graph></div><p id=axis></p><input type=range min=0 id=slider aria-label="グラフの日付"><b id=point></b><p>絞り込み後の合計。スライダーで日付を選択。</p></section><div id=rows></div><footer><p id=page></p><div class=pair><button id=prev>← 前へ</button><button id=next>次へ →</button></div></footer></main>
+<section id=stats></section><section id="analysis">
+<div class="cap">店舗分析 <span id="period"></span></div>
+<div class="switch"><button id="t0">傾向</button><button id="t1">ヒートマップ</button><button id="t2">カレンダー</button></div>
+<div class="pair"><select id="focusShop" aria-label="分析する店舗"></select><select id="measure" aria-label="分析の指標"><option>平均差枚</option><option>総差枚</option><option>勝率</option><option>平均G数</option></select></div>
+<p id="basis"></p>
+<div class="triple"><button id="span30">直近30日</button><button id="span90">直近90日</button><button id="spanAll">全期間</button></div>
+<div id="trend"><select id="groupBy" aria-label="比較項目"><option>曜日別</option><option>日付の末尾別</option><option>台番号の末尾別</option><option>月別</option></select><div id="bars"></div></div>
+<div id="heat" hidden><h3>台番号の末尾 × 曜日</h3><div id="matrix"></div></div>
+<div id="calendar" hidden><div class="month"><button id="backMonth" aria-label="前の月">‹</button><select id="chooseMonth" aria-label="表示月"></select><button id="forwardMonth" aria-label="次の月">›</button></div><div id="dates"></div></div>
+<p id="scale"></p><div id="inspect" aria-live="polite"></div>
+<p>セルや棒をタップすると内訳を表示。勝率は差枚がプラスの台の割合です。過去の集計で、将来の結果を示すものではありません。</p></section><section id=chart><b>差枚推移</b><select id=curve aria-label="差枚推移"><option>累計差枚</option><option>日ごとの総差枚</option></select><div id=graph></div><p id=axis></p><input type=range min=0 id=slider aria-label="グラフの日付"><b id=point></b><p>絞り込み後の合計。スライダーで日付を選択。</p></section><div id=rows></div><footer><p id=page></p><div class=pair><button id=prev>← 前へ</button><button id=next>次へ →</button></div></footer></main>
 <script>
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('ja-JP'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 let db,list=[],page=0
@@ -48,7 +58,7 @@ function scan(fn){
  let s=$('shop').selectedIndex-1
  let left=db.n;for(let a of db.chunks)for(let i=0;i<a.length&&left>0;i+=9,left--){if(s<0||a[i]==s)fn(a,i,db.dates[a[i+1]])}
 }
-function range(all){let lo='9999',hi='';scan((a,i,d)=>{if(d<lo)lo=d;if(d>hi)hi=d});$('from').value=all?lo:hi;$('to').value=hi;search()}
+function range(all){activeMonth='';let lo='9999',hi='';scan((a,i,d)=>{if(d<lo)lo=d;if(d>hi)hi=d});$('from').value=all?lo:hi;$('to').value=hi;search()}
 const prefix='minrepo.v2.'
 function readPref(k){try{return localStorage.getItem(prefix+k)||''}catch{return ''}}
 function savePref(k,v){try{if(v)localStorage.setItem(prefix+k,v);else localStorage.removeItem(prefix+k)}catch{alert('この端末では保存できません')}}
@@ -85,9 +95,112 @@ function plot(days){
 }
 
 let detail=false
+const names='日月火水木金土',metrics=['平均差枚','総差枚','勝率','平均G数']
+let tab=0,dash=[],activeMonth='',cellData=[],metric=0
+function agg(){return {n:0,x:0,g:0,w:0,dates:new Set()}}
+function plus(v,d,x,g){v.n++;v.x+=x;v.g+=g;v.w+=x>0;v.dates.add(d)}
+function bucket(o,k){return o[k]||(o[k]=agg())}
+function value(v){return [v.x/v.n,v.x,100*v.w/v.n,v.g/v.n][metric]}
+function signed(n){let z=Math.round(n);return (z>0?'+':'')+fmt(z)}
+function amount(v,short=false){
+ if(!v||!v.n)return '—'
+ let x=value(v)
+ if(metric==2)return x.toFixed(short?0:1)+'%'
+ if(short&&Math.abs(x)>=1000)return (x/1000).toFixed(Math.abs(x)>=10000?0:1)+'k'
+ return short?String(Math.round(x)):metric==3?fmt(Math.round(x)):signed(x)
+}
+function shade(v,max){
+ if(!v||!v.n)return ''
+ let x=value(v)-(metric==2?50:0),t=Math.abs(x)/max
+ let colors=x<0?['#fbe7e6','#f7c3bd','#eda197','#bc4650','#922d40']:['#e0f5ef','#afe6da','#6ccbbb','#087f75','#005d59']
+ return 'background:'+(x===0?'#edf1f4':colors[Math.min(4,Math.floor(t*5))])+';color:'+(t>=.6?'white':'#102d41')
+}
+function see(i){
+ let [label,v,date]=cellData[i];if(!v)return
+ let prior=$('analysis').querySelector('.sel');if(prior)prior.classList.remove('sel')
+ $('cell'+i).classList.add('sel')
+ $('inspect').innerHTML='<b>'+esc(label)+'</b>　'+v.dates.size+' 日 / '+fmt(v.n)+' 件<br>総差枚 '+signed(v.x)+' 枚　平均 '+signed(v.x/v.n)+' 枚<br>勝率 '+(100*v.w/v.n).toFixed(1)+'%　平均 '+fmt(Math.round(v.g/v.n))+' G'+(date?'<button id="openDay">この日の台別明細を見る</button>':'')
+ if(date)$('openDay').onclick=()=>{
+ let s=$('focusShop').value
+ if(s!=='*')$('shop').selectedIndex=Number(s)+1
+ $('from').value=$('to').value=date;$('kind').selectedIndex=4;$('kind').onchange();$('rows').scrollIntoView()
+ }
+}
+function draw(){
+ metric=$('measure').selectedIndex
+ for(let i=0;i<3;i++){ $('t'+i).setAttribute('aria-pressed',i===tab);$(['trend','heat','calendar'][i]).hidden=i!==tab }
+ let id=$('focusShop').value,ds=dash[id],lo=$('from').value,hi=$('to').value
+ $('period').textContent=lo+' 〜 '+hi
+ $('basis').textContent=(id==='*'?'全店舗合算':db.stores[+id])+'　'+(ds?Object.keys(ds.day).length:0)+' 日分　'+(lo===hi?'期間を広げて比較できます':'この枠内のみ店舗切替')
+ cellData=[];$('inspect').textContent='該当する実績がありません';$('scale').textContent=''
+ for(let k of ['bars','dates','matrix'])$(k).innerHTML=''
+ if(!ds){$('chooseMonth').replaceChildren();$('backMonth').disabled=$('forwardMonth').disabled=true;return}
+ let g=$('groupBy').selectedIndex
+ let add=(label,v,date)=>cellData.push([label,v,date])-1
+ let letters=[...names].map(x=>'<div class="col">'+x+'</div>').join('')
+ let html='',wrap='',start=0
+ if(tab==0){
+ let block=[ds.week,ds.end,ds.tail,ds.month][g]
+ let keys=g==3?Object.keys(block).sort().reverse():Array.from({length:g?10:7},(_,i)=>i)
+ for(let key of keys)add([names[key]+'曜日',key+'のつく日','台末尾 '+key,key][g],block[key])
+ wrap='bars'
+ }else if(tab==1){
+ html='<div></div>'+letters;wrap='matrix'
+ for(let i=0;i<70;i++)add('台末尾 '+Math.floor(i/7)+' ・ '+names[i%7]+'曜日',ds.grid[i])
+ }else{
+ let months=Object.keys(ds.month).sort()
+ if(!months.includes(activeMonth))activeMonth=months[months.length-1]
+ $('chooseMonth').replaceChildren(...months.map(m=>new Option(m.replace('-','年')+'月',m)))
+ $('chooseMonth').value=activeMonth
+ let index=months.indexOf(activeMonth)
+ $('backMonth').disabled=index===0;$('forwardMonth').disabled=index===months.length-1
+ let [y,m]=activeMonth.split('-').map(Number),end=new Date(Date.UTC(y,m,0)).getUTCDate()
+ html=letters+'<div></div>'.repeat(new Date(Date.UTC(y,m-1,1)).getUTCDay());wrap='dates'
+ for(let i=1;i<=end;i++){
+ let d=activeMonth+'-'+String(i).padStart(2,'0');add(d,ds.day[d],d)
+ }
+ }
+ let max=Math.max(1,...cellData.map(([,v])=>v?Math.abs(value(v)-(metric===2?50:0)):0))
+ for(let i=0;i<cellData.length;i++){
+ let [label,v,date]=cellData[i],attr=' id="cell'+i+'" data-idx="'+i+'" aria-label="'+label+' '+metrics[metric]+' '+amount(v)+'" '+(v?'':'disabled')
+ if(tab===0){
+ let a=v?(value(v)-(metric===2?50:0))/max:0,mid=metric===3?0:50,w=Math.abs(a)*(100-mid)
+ html+='<button class="bar"'+attr+'><div>'+label+'<small>'+(v?v.dates.size:0)+' 日</small></div><span><i style="background:'+(a<0?'#c65358':'#008879')+';left:'+(mid+(a<0?-w:0))+'%;width:'+w+'%"></i></span><b>'+amount(v)+'</b></button>'
+ }else{
+ if(tab==1&&i%7==0)html+='<div class="col">'+(i/7)+'</div>'
+ html+='<button class="tile"'+attr+' style="'+shade(v,max)+'">'+(date?'<i>'+(i+1)+'</i>':'')+amount(v,true)+'</button>'
+ }
+ }
+ $(wrap).innerHTML=html
+ $('scale').innerHTML=metrics[metric]+'　'+(tab?'<span class="legend"></span> ':'')+(metric==2?'基準 50%':metric==3?'0 G からの大きさ':'基準 0 枚')+'　— 対象外・未記録'+(tab?'　k＝千':'')
+ let valid=cellData.map(([,v],i)=>v?i:-1).filter(i=>i>=0)
+ if(valid.length)see(tab==2?valid[valid.length-1]:valid[0])
+}
+$('analysis').onclick=e=>{let b=e.target.closest('[data-idx]');if(b)see(+b.dataset.idx)}
+for(let i=0;i<3;i++)$('t'+i).onclick=()=>{tab=i;draw()}
+for(let k of ['focusShop','groupBy','measure'])$(k).onchange=draw
+$('chooseMonth').onchange=()=>{activeMonth=$('chooseMonth').value;draw()}
+for(let [id,delta] of [['backMonth',-1],['forwardMonth',1]])$(id).onclick=()=>{$('chooseMonth').selectedIndex+=delta;$('chooseMonth').onchange()}
+for(let n of [30,90])$('span'+n).onclick=()=>{
+ let end='',focus=$('focusShop').value;scan((a,i,d)=>{if((focus==='*'||a[i]===+focus)&&d>end)end=d})
+ if(!end)return
+ $('to').value=end;$('from').value=new Date(Date.parse(end+'T00:00:00Z')-(n-1)*86400000).toISOString().slice(0,10);activeMonth='';search()
+}
+$('spanAll').onclick=()=>range(true)
+function pushData(id,d,weekday,x,g,last){
+ let a=dash[id]||(dash[id]={day:{},week:{},end:{},tail:{},grid:{},month:{}})
+ plus(bucket(a.day,d),d,x,g);plus(bucket(a.week,weekday),d,x,g);plus(bucket(a.end,d.slice(-1)),d,x,g);plus(bucket(a.tail,last),d,x,g);plus(bucket(a.grid,last*7+weekday),d,x,g);plus(bucket(a.month,d.slice(0,7)),d,x,g)
+}
+function refreshDash(){
+ let prev=$('focusShop').value,idx=$('shop').selectedIndex-1
+ $('focusShop').replaceChildren(...(idx>=0?[new Option(db.stores[idx],String(idx))]:[new Option('全店舗合算','*'),...db.stores.map((n,i)=>new Option(n,String(i)))]))
+ $('focusShop').value=idx>=0?String(idx):prev&&prev!=='*'&&db.stores[+prev]?prev:'*'
+ draw()
+}
 function search(){
+ dash={};
  let lo=$('from').value,hi=$('to').value,q=$('model').value.trim(),num=$('num').value.trim(),k=$('kind').selectedIndex,sort=$('sort').selectedIndex,groups=new Map(),total=0,g=0,n=0,w=0
- let days=new Map(),week=$('week').selectedIndex,special=$('special').selectedIndex
+ let combined=$('shop').selectedIndex===0,days=new Map(),week=$('week').selectedIndex,special=$('special').selectedIndex
  let wd=new Map(db.dates.map(d=>[d,new Date(d+'T00:00:00Z').getUTCDay()]))
  detail=k==4;list=[];page=0
  let matches=db.models.map(m=>m.includes(q))
@@ -96,6 +209,7 @@ function search(){
  if(week&&wd.get(d)!=week-1||special&&(special==11?!['11','22'].includes(d.slice(-2)):+d.slice(-1)!=special-1))return
  days.set(d,(days.get(d)||0)+a[i+5])
  let x=a[i+5],y=a[i+4],s=db.stores[a[i]]
+ pushData(a[i],d,wd.get(d),x,y,a[i+3]%10);if(combined)pushData('*',d,wd.get(d),x,y,a[i+3]%10);
  total+=x;g+=y;n++;w+=x>0
  if(detail){list.push({a,i,x,y,d});return}
  let label=[s,d,db.models[a[i+2]],a[i+3]+' 番台',null,'日月火水木金土'[wd.get(d)]+'曜日','日付末尾 '+d.slice(-1),'台番末尾 '+a[i+3]%10,db.models[a[i+2]]][k],key=a[i]+'|'+label
@@ -106,7 +220,7 @@ function search(){
  if(!detail)list=Array.from(groups.values())
  list.sort((a,b)=>sort==4&&!detail?b.x/b.n-a.x/a.n:sort==5&&!detail?b.w/b.n-a.w/a.n:sort==1?b.x-a.x:sort==2?a.x-b.x:sort==3?b.y-a.y:detail?b.d.localeCompare(a.d):k==1?b.label.localeCompare(a.label):b.x-a.x)
  $('stats').innerHTML=n?'総差枚　<b>'+fmt(total)+' 枚</b>　'+fmt(n)+' 件<br>平均 '+fmt(Math.round(total/n))+' 枚　勝率 '+(100*w/n).toFixed(1)+'%<br>総G数 '+fmt(g):'該当する実績がありません'
- plot(days);render()
+ refreshDash();plot(days);render()
 }
 function render(){
  $('rows').innerHTML=list.slice(page*30,page*30+30).map((r,j)=>{
@@ -121,7 +235,7 @@ function render(){
 }
 $('prev').onclick=()=>{page--;render();$('stats').scrollIntoView()}
 $('next').onclick=()=>{page++;render();$('stats').scrollIntoView()}
-$('all').onclick=()=>range(true);$('latest').onclick=$('shop').onchange=()=>range(false)
+$('all').onclick=()=>range(true);$('latest').onclick=$('shop').onchange=()=>{$('focusShop').value='*';activeMonth='';range(false)}
 for(let key of ['kind','sort','from','to','num','model','week','special','curve'])$(key).onchange=search
 $('kind').onchange=()=>{let detailMode=$('kind').selectedIndex==4;for(let i of [4,5])$('sort').options[i].disabled=detailMode;if(detailMode&&$('sort').selectedIndex>3)$('sort').selectedIndex=0;search()}
 $('file').onchange=e=>loadFile(e.target.files[0]);
@@ -132,7 +246,7 @@ async function loadFile(f){let e={target:$('file')}
  db=await parse(f,n=>$('msg').textContent='読み込み中　'+fmt(n)+' 件')
  $('msg').textContent=db.stores.length+' 店舗　'+fmt(db.n)+' 件　端末内で表示中'
  favorites();$('shop').replaceChildren(...['全店舗',...db.stores].map(x=>new Option(x,x)))
- $('model').value=$('num').value='';$('main').hidden=false;range(false)
+ $('focusShop').replaceChildren();$('model').value=$('num').value='';$('main').hidden=false;range(false)
  }catch(err){$('msg').textContent='読み込み失敗　'+err.message}
  finally{e.target.value='';e.target.disabled=false}
 }
