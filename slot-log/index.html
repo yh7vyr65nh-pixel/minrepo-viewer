@@ -172,18 +172,41 @@ function estimate(m,g,c){
 function grade(x,d){
  return !x?'idle':x<=d.at(-1)?'cyan':x<=d.at(-2)?'green':x<=d[0]?'yellow':'red'
 }
-function parseOCR(text,roles,id){
+function parseOCR(text,roles,id,knownGames=0){
  const aliases={games:'総ゲーム数|通常ゲーム数|総プレイ数|ゲーム数|総回転数|総G数|プレイ数',BB:'BIGBONUS|ビッグボーナス|BIG|BB',RB:'REGULARBONUS|レギュラーボーナス|REG|RB',ぶどう:'ブドウ|ぶどう|葡萄',羽:'羽根|羽|ハネ',風鈴:'風鈴|ふうりん',氷:'氷|こおり'}
  const out={}
- const lines=text.normalize('NFKC').toUpperCase()
+ let lines=text.normalize('NFKC').toUpperCase()
  .replace(/[ \t,，]/g,'').replace(/[|｜【】「」■◆●・]/g,'')
  .replace(/通常時(?:の)?(?:総)?ゲーム数/g,'通常ゲーム数')
  .replace(/(?:回転数|総遊技数|総遊戯数|遊技ゲーム数|プレイゲーム数)/g,'ゲーム数')
  .replace(/B[I1L]G(?:ボーナス)?/g,'BIG').replace(/REG(?:ボーナス)?/g,'REG')
  .replace(/合成/g,'合算').replace(/回[数教]/g,'回数')
- .replace(/([回G])(?=BB|RB|BIG|REG|ベル|スイカ|チェリー)/g,'$1\n')
+ .replace(/チェリ[一−―-]/g,'チェリー')
+ .replace(/([回G])(?=BB|RB|BIG|REG|ベル|スイカ|チェリー|総ボーナス)/g,'$1\n')
  .split(/\r?\n/).filter(Boolean)
- for(const k of ['games','BB','RB',...roles]){
+ const standalone=lines.find(x=>/^\d{1,6}G$/.test(x))
+ const labeled=lines.find(x=>/^(?:総|通常)?(?:ゲーム数|プレイ数|G数)[:=]?\d+G?$/.test(x))
+ const games=Number((labeled||standalone||'').match(/\d+/)?.[0]||knownGames)
+ if(!labeled&&standalone&&lines.some(x=>/^(?:総|通常)?(?:ゲーム数|プレイ数|G数)$/.test(x)))out.games=games
+ const before=new Map()
+ for(let i=1;i<lines.length;i++){
+ const count=lines[i-1].match(/^(\d{1,6})回$/)
+ const label=lines[i].match(/^(ベル[AB]?|スイカ[AB]?|チェリー[AB]?|風鈴[AB]?|氷|羽|3枚役|ぶどう|総ボーナス|BB|RB|BIG(?:BONUS)?|REG(?:ULARBONUS)?|ビッグボーナス|レギュラーボーナス)(?:合算|回数|当選回数)?$/)
+ if(!count||!label)continue
+ const ratio=lines[i+1]?.match(/^\(?1[\/／](\d+(?:\.\d+)?)\)?$/)
+ const n=Number(count[1])
+ if(ratio&&games&&n&&Math.abs(games/n-Number(ratio[1]))>(ratio[1].includes('.') ? 0.11 : 1))continue
+ if(ratio)before.set(i,n)
+ }
+ if(before.size){
+ lines=lines.map((line,i)=>{
+ if(before.has(i+1))return ''
+ if(before.has(i))return line+before.get(i)+'回'
+ if(/^\d{1,6}回$/.test(lines[i-1])&&/^(?:BB|RB|BIG|REG|ビッグ|レギュラー)/.test(line)&&!/\d/.test(line)&&!/^1\//.test(lines[i+1]||''))return line+lines[i-1]
+ return line
+ }).filter(Boolean)
+ }
+ for(const k of ['games','BB','RB','総ボーナス',...roles]){
  const pattern=new RegExp('^(?:[^ぁ-んァ-ヶ一-龠A-Z0-9]*)(?:通常時|通常|累計|総)?('+ (aliases[k]||k) +')(?:成立|出現|合算|合計|獲得|当選|入賞|回数|数|[(]合算[)]|[:=•-])*([0-9]{1,6})(?:回|G|ゲーム|$|[(])')
  for(let i=0;i<lines.length;i++){
  const match=pattern.exec(lines[i])||(!/\d$/.test(lines[i])&&/^\d/.test(lines[i+1])&&pattern.exec(lines[i]+lines[i+1]))
@@ -192,12 +215,18 @@ function parseOCR(text,roles,id){
  }
  if(id==='thunder-v'){
  const normal=lines.join('\n').split(/(?:BIG|BB|ビッグ|ボーナス)中/)[0]
- const parts=parseOCR(normal,roles.flatMap(k=>[k,k+'A',k+'B']))
+ const parts=parseOCR(normal,roles.flatMap(k=>[k,k+'A',k+'B']),null,games)
  for(const k of roles){
  delete out[k]
  if(parts[k]!=null)out[k]=parts[k]
  else if(parts[k+'A']!=null&&parts[k+'B']!=null)out[k]=parts[k+'A']+parts[k+'B']
  }
+ }
+ const total=out['総ボーナス']
+ delete out['総ボーナス']
+ if(total!=null){
+ if(out.BB!=null&&out.RB==null&&total>=out.BB)out.RB=total-out.BB
+ else if(out.RB!=null&&out.BB==null&&total>=out.RB)out.BB=total-out.RB
  }
  return out
 }
@@ -351,7 +380,7 @@ for(const k of ['count','ocr'])$(k).onclick=()=>mode(k)
 mode('count')
 function applyText(text){
  d.raw=$('raw').value=text
- const values=parseOCR(text,m.roles,m.id)
+ const values=parseOCR(text,m.roles,m.id,Number(d.games))
  for(const [k,v] of Object.entries(values)){
  $(k).value=v
  if(k==='games')d.games=v
@@ -425,7 +454,7 @@ $('shot').onchange=async e=>{
  await worker.setParameters({tessedit_pageseg_mode:'6'})
  let {data}=await worker.recognize(image)
  if(done)return
- const score=x=>Object.keys(parseOCR(x.text,m.roles,m.id)).length
+ const score=x=>Object.keys(parseOCR(x.text,m.roles,m.id,Number(d.games))).length
  if(score(data)<3){
  $('status').textContent='別の配置で再読み取り中…'
  await worker.setParameters({tessedit_pageseg_mode:'11'})
