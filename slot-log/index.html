@@ -123,6 +123,21 @@ summary{cursor:pointer}input,textarea{margin-top:4px;background:#10131c}textarea
       "ベル": [7.2,7.1,6.9,6.8]
     },
     "source": "https://p-town.dmm.com/specials/2556"
+  },
+  {
+    "id": "thunder-v",
+    "name": "スマスロ サンダーV",
+    "mode": "ocr",
+    "roles": ["ベル","スイカ","チェリー"],
+    "settings": [1,2,5,6],
+    "rates": {
+      "BB": [277.7,275.4,270.8,264.3],
+      "RB": [434,394.8,344.9,313.6],
+      "ベル": [12.5,12.6,11.9,11.2],
+      "スイカ": [81.1,82.2,74.6,76.3],
+      "チェリー": [11.7,10.8,11.1,10.9]
+    },
+    "source": "https://www.p-world.co.jp/machine/database/10405"
   }
 ]
 
@@ -153,7 +168,7 @@ function estimate(m,g,c){
 function grade(x,d){
  return !x?'idle':x<=d.at(-1)?'cyan':x<=d.at(-2)?'green':x<=d[0]?'yellow':'red'
 }
-function parseOCR(text,roles){
+function parseOCR(text,roles,id){
  const aliases={games:'総ゲーム数|通常ゲーム数|総プレイ数|ゲーム数|総回転数|総G数|プレイ数',BB:'BIGBONUS|ビッグボーナス|BIG|BB',RB:'REGULARBONUS|レギュラーボーナス|REG|RB',ぶどう:'ブドウ|ぶどう|葡萄',羽:'羽根|羽|ハネ',風鈴:'風鈴|ふうりん',氷:'氷|こおり'}
  const out={}
  const lines=text.normalize('NFKC').toUpperCase().replace(/[ \t,]/g,'').split(/\r?\n/)
@@ -162,6 +177,15 @@ function parseOCR(text,roles){
  for(let i=0;i<lines.length;i++){
  const match=pattern.exec(lines[i])||(/^\d/.test(lines[i+1])&&pattern.exec(lines[i]+lines[i+1]))
  if(match){out[k]=Number(match[2]);break}
+ }
+ }
+ if(id==='thunder-v'){
+ const normal=lines.join('\n').split(/(?:BIG|BB|ビッグ|ボーナス)中/)[0]
+ const parts=parseOCR(normal,roles.flatMap(k=>[k,k+'A',k+'B']))
+ for(const k of roles){
+ delete out[k]
+ if(parts[k]!=null)out[k]=parts[k]
+ else if(parts[k+'A']!=null&&parts[k+'B']!=null)out[k]=parts[k+'A']+parts[k+'B']
  }
  }
  return out
@@ -245,7 +269,7 @@ function switchMachine(){
  $('upload').hidden=counting
  $('legend').hidden=!counting
  $('undo').hidden=!counting
- $('tie').textContent=m.id==='neo'?'ぶどうは設定1〜5、REGは5・6が同値です。重なる場合は上位の色を表示します。':''
+ $('tie').textContent=m.id==='thunder-v'?'通常時の小役は各A＋Bの合計回数を入力してください。BIG中のベルは除きます。':m.id==='neo'?'ぶどうは設定1〜5、REGは5・6が同値です。重なる場合は上位の色を表示します。':''
  $('title').textContent=counting?'小役・ボーナス':'読み取り結果の編集'
  $('shot').value=''
  $('raw').textContent=d.raw||''
@@ -331,7 +355,7 @@ $('shot').onchange=async e=>{
  await worker.setParameters({tessedit_pageseg_mode:'6'})
  const {data}=await worker.recognize(file)
  $('raw').textContent=d.raw=data.text
- const values=parseOCR(data.text,m.roles)
+ const values=parseOCR(data.text,m.roles,m.id)
  for(const [k,v] of Object.entries(values)){
  $(k).value=v
  if(k==='games')d.games=v
