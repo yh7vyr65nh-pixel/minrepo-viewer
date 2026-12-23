@@ -149,7 +149,7 @@ summary{cursor:pointer}input,textarea{margin-top:4px;background:#10131c}textarea
 const schema="CREATE TABLE IF NOT EXISTS sessions(\n id INTEGER PRIMARY KEY,\n day TEXT NOT NULL, hall TEXT NOT NULL, machine TEXT NOT NULL,\n games INTEGER NOT NULL CHECK(games>0), bb INTEGER NOT NULL, rb INTEGER NOT NULL,\n counts TEXT NOT NULL CHECK(json_valid(counts)),\n results TEXT NOT NULL CHECK(json_valid(results)),\n memo TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP\n);\nCREATE INDEX IF NOT EXISTS by_day ON sessions(day DESC,id DESC);\n"
 ;
 const buttons=['単独BB','チェリーBB','単独RB','チェリーRB']
-function scanTable(p,w,h){
+function scanTable(p,w,h,id='thunder-v'){
  const unit=w/590
  const groups=(a,b,f)=>{
  const result=[]
@@ -189,12 +189,12 @@ function scanTable(p,w,h){
  if(runs.length<2)return null
  runs.pop() // 行末の G または 回
  const samples=[
- ['0c121221212113120c','001a1221212111121e','0c1a1321212113120e'],
+ ['0c121221212113120c','001a1221212111121e','0c1a1321212113120e','0c133131313131110e','1e121121212111121e'],
  ['0c0c0808080808083f','0e0c0c0c0c0c0c0c3f','080e0c0c0c0c0c0c3f','0e080808080808083f'],
  ['1e101018181804063f'],['041a30101c1020301e'],
  ['181c1c1212123e1010','181c1c1a1a193f1818'],
  ['1e02021e1a1030101e'],['1e02021d1f3321321e','08160201173122121c'],
- ['3f101808080c040404'],['0c1331120e1131310e','0e3131160e1931311e'],['1e1111313e1e10180e']]
+ ['3f101808080c040404'],['0c1331120e1131310e','0e3131160e1931311e','1e12121e1e1a21311e'],['1e1111313e1e10180e']]
  let result=''
  for(const [a,b,height,code] of runs){
  if(height<8*unit&&b-a<5*unit)continue
@@ -212,6 +212,23 @@ function scanTable(p,w,h){
  result+=costs.indexOf(min)
  }
  return result?Number(result):null
+ }
+ if(id==='alex'){
+ for(const [i,[base]] of bands.entries()){
+ const at=offset=>digits(base+offset*unit)
+ const gap=(bands[i+1]?.[0]-base)/unit
+ if(Math.abs(gap-424)<6){
+ const [total,BB,red,bird,RB]=[60,130,199,268,337].map(at)
+ if([total,BB,red,bird,RB].every(v=>v!=null)&&BB+RB===total&&red+bird===BB)return {total,BB,RB}
+ continue
+ }
+ if(base<143*unit||base+418*unit>=h)continue
+ const [games,total,羽,a,b,three,grape,チェリー]=[-121,-86,61,130,199,268,337,406].map(at)
+ if(games&&[total,羽,a,b,three,grape,チェリー].every(v=>v!=null&&v<=games)&&羽===a+b){
+ return {games,total,羽,'3枚役':three,ぶどう:grape,チェリー}
+ }
+ }
+ return null
  }
  for(let i=0;i<bands.length-1;i++){
  const base=bands[i][0],gap=(bands[i+1][0]-base)/unit
@@ -266,6 +283,7 @@ function grade(x,d){
 function parseOCR(text,roles,id,knownGames=0){
  const aliases={games:'総ゲーム数|通常ゲーム数|総プレイ数|ゲーム数|総回転数|総G数|プレイ数',BB:'BIGBONUS|ビッグボーナス|BIG|BB',RB:'REGULARBONUS|レギュラーボーナス|REG|RB',ぶどう:'ブドウ|ぶどう|葡萄',羽:'羽根|羽|ハネ',風鈴:'風鈴|ふうりん',氷:'氷|こおり'}
  const out={}
+ if(id==='alex')text=text.split(/BB中詳細|BB中羽鳥/)[0].replace(/羽羽?鳥/g,'3枚役').replace(/ブドウ/g,'ぶどう')
  let lines=text.normalize('NFKC').toUpperCase()
  .replace(/[ \t,，]/g,'').replace(/[|｜【】「」■◆●・]/g,'')
  .replace(/通常時(?:の)?(?:総)?ゲーム数/g,'通常ゲーム数')
@@ -403,6 +421,7 @@ function switchMachine(){
  $('undo').hidden=!counting
  $('tie').textContent=m.id==='thunder-v'?'通常時の小役は各A＋Bの合計回数を入力してください。BIG中のベルは除きます。':m.id==='neo'?'ぶどうは設定1〜5、REGは5・6が同値です。重なる場合は上位の色を表示します。':''
  $('title').textContent=counting?'小役・ボーナス':'読み取り結果の編集'
+ if(m.id==='alex')$('tie').textContent='羽・チェリーは合算回数、3枚役は通常時の羽鳥回数です。BB中の羽鳥は除きます。'
  $('shot').value=''
  $('raw').value=d.raw||''
  $('textPanel').open=false
@@ -492,12 +511,12 @@ async function prepareShot(file){
  await image.decode()
  const canvas=document.createElement('canvas')
  const scale=Math.min(1.6,1440/image.width,4000/image.height)
- if(m.id==='thunder-v'&&image.height/image.width<5){
+ if(['alex','thunder-v'].includes(m.id)&&image.height/image.width<5){
  canvas.width=590;canvas.height=Math.round(590*image.height/image.width)
  const original=canvas.getContext('2d',{willReadFrequently:true})
  original.imageSmoothingQuality='high'
  original.drawImage(image,0,0,canvas.width,canvas.height)
- canvas.table=scanTable(original.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height)
+ canvas.table=scanTable(original.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,m.id)
  if(canvas.table)return canvas
  }
  canvas.width=Math.round(image.width*scale)
