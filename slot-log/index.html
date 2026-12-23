@@ -15,7 +15,7 @@ summary{cursor:pointer}input,textarea{margin-top:4px;background:#10131c}textarea
 <main>
 <nav><button id="count">⊞　カチカチくん</button><button id="ocr">▣　ユニメモ OCR</button></nav>
 <select id="machine" aria-label="機種"></select>
-<div id="upload" hidden><label>スクリーンショットを選択<input type="file" id="shot" accept="image/*"></label>
+<div id="upload" hidden><label>スクリーンショットを選択（1〜2枚）<input type="file" id="shot" accept="image/*" multiple></label>
 <p id="status" role="status"></p><button hidden id="cancelOCR">読み取りを中止</button>
 <details id="textPanel"><summary>認識テキストを確認・貼り付け</summary>
 <textarea id="raw" rows="6" placeholder="写真アプリでコピーした文字も使えます。例&#10;総ゲーム数 4000G&#10;BB 15回&#10;RB 13回"></textarea>
@@ -149,6 +149,97 @@ summary{cursor:pointer}input,textarea{margin-top:4px;background:#10131c}textarea
 const schema="CREATE TABLE IF NOT EXISTS sessions(\n id INTEGER PRIMARY KEY,\n day TEXT NOT NULL, hall TEXT NOT NULL, machine TEXT NOT NULL,\n games INTEGER NOT NULL CHECK(games>0), bb INTEGER NOT NULL, rb INTEGER NOT NULL,\n counts TEXT NOT NULL CHECK(json_valid(counts)),\n results TEXT NOT NULL CHECK(json_valid(results)),\n memo TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP\n);\nCREATE INDEX IF NOT EXISTS by_day ON sessions(day DESC,id DESC);\n"
 ;
 const buttons=['単独BB','チェリーBB','単独RB','チェリーRB']
+function scanTable(p,w,h){
+ const unit=w/590
+ const groups=(a,b,f)=>{
+ const result=[]
+ for(let i=Math.round(a);i<b;i++){
+ if(!f(i))continue
+ if(result.at(-1)?.[1]===i)result.at(-1)[1]++
+ else result.push([i,i+1])
+ }
+ return result
+ }
+ const bands=groups(0,h,y=>{
+ let n=0
+ for(let i=0;i<20;i++){
+ const j=4*(y*w+Math.round(w*(.09+.042*i)))
+ if(p[j]>195&&p[j+1]>113&&p[j+1]<195&&p[j+2]<110)n++
+ }
+ return n>=14
+ }).filter(([a,b])=>b-a>30*unit&&b-a<50*unit)
+ const ink=(x,y)=>p[4*(y*w+x)+1]<133
+ function digits(center){
+ const y0=Math.round(center-12*unit),y1=Math.round(center+12*unit)
+ const runs=groups(.735*w,.937*w,x=>{
+ for(let y=y0;y<y1;y++)if(ink(x,y))return true
+ }).map(([a,b])=>{
+ const rows=groups(y0,y1,y=>{for(let x=a;x<b;x++)if(ink(x,y))return true})
+ const top=rows[0][0],bottom=rows.at(-1)[1]
+ let code=''
+ for(let r=0;r<9;r++){
+ let bits=0
+ for(let c=0;c<6;c++){
+ if(ink(a+Math.floor((c+.5)*(b-a)/6),top+Math.floor((r+.5)*(bottom-top)/9)))bits|=1<<c
+ }
+ code+=bits.toString(16).padStart(2,'0')
+ }
+ return [a,b,bottom-top,code]
+ })
+ if(runs.length<2)return null
+ runs.pop() // 行末の G または 回
+ const samples=[
+ ['0c121221212113120c','001a1221212111121e','0c1a1321212113120e'],
+ ['0c0c0808080808083f','0e0c0c0c0c0c0c0c3f','080e0c0c0c0c0c0c3f','0e080808080808083f'],
+ ['1e101018181804063f'],['041a30101c1020301e'],
+ ['181c1c1212123e1010','181c1c1a1a193f1818'],
+ ['1e02021e1a1030101e'],['1e02021d1f3321321e','08160201173122121c'],
+ ['3f101808080c040404'],['0c1331120e1131310e','0e3131160e1931311e'],['1e1111313e1e10180e']]
+ let result=''
+ for(const [a,b,height,code] of runs){
+ if(height<8*unit&&b-a<5*unit)continue
+ if(height<10*unit||height>17*unit||b-a>12*unit)return null
+ const costs=samples.map(set=>Math.min(...set.map(template=>{
+ let n=0
+ for(let i=0;i<18;i++){
+ let bits=parseInt(code[i],16)^parseInt(template[i],16)
+ while(bits){n++;bits&=bits-1}
+ }
+ return n
+ })))
+ const min=Math.min(...costs)
+ if(min>13||costs.filter(x=>x===min).length>1)return null
+ result+=costs.indexOf(min)
+ }
+ return result?Number(result):null
+ }
+ for(let i=0;i<bands.length-1;i++){
+ const base=bands[i][0],gap=(bands[i+1][0]-base)/unit
+ if(Math.abs(gap-389)<6){
+ const at=y=>digits(base+y*unit)
+ const games=at(-122),total=at(-87)
+ const counts=[60,129,198,267,336].map(at)
+ if(!games||total==null||counts.some(n=>n==null||n>games)||total>games)continue
+ return {games,total,ベル:counts[0]+counts[1],スイカ:counts[2],チェリー:counts[3]+counts[4]}
+ }
+ if(Math.abs(gap-182)<5&&bands[i+2]&&Math.abs((bands[i+2][0]-base)/unit-260)<5){
+ const [v,red,RB]=[294,225,156].map(y=>digits(base-y*unit))
+ if(v!=null&&red!=null&&RB!=null)return {BB:v+red,RB}
+ }
+ }
+ return null
+}
+function combineTables(tables){
+ if(!tables.length||tables.some(t=>!t))return null
+ const all={}
+ for(const t of tables)for(const [k,v] of Object.entries(t)){
+ if(all[k]!=null&&v!==all[k])return null
+ all[k]=v
+ }
+ if(all.total!=null&&all.BB!=null&&all.total!==all.BB+all.RB)return null
+ delete all.total
+ return all
+}
 function totals(m,c){
  return m.mode==='count'?{BB:c[buttons[0]]+c[buttons[1]],RB:c[buttons[2]]+c[buttons[3]]}:{BB:c.BB,RB:c.RB}
 }
@@ -230,6 +321,7 @@ function parseOCR(text,roles,id,knownGames=0){
  }
  return out
 }
+
 
 ;
 let engine
@@ -314,7 +406,7 @@ function switchMachine(){
  $('shot').value=''
  $('raw').value=d.raw||''
  $('textPanel').open=false
- $('status').textContent='画像は端末内で処理します。BB・RBは必須、小役の空欄は未計測です。'
+ $('status').textContent='同じ実戦の基本情報とボーナス内訳を2枚まとめて選択できます。画像は端末内で処理します。'
  $('fields').replaceChildren()
  for(const k of counting?[...m.roles,...buttons]:['BB','RB',...m.roles]){
  const el=document.createElement(counting?'div':'label')
@@ -400,6 +492,14 @@ async function prepareShot(file){
  await image.decode()
  const canvas=document.createElement('canvas')
  const scale=Math.min(1.6,1440/image.width,4000/image.height)
+ if(m.id==='thunder-v'&&image.height/image.width<5){
+ canvas.width=590;canvas.height=Math.round(590*image.height/image.width)
+ const original=canvas.getContext('2d',{willReadFrequently:true})
+ original.imageSmoothingQuality='high'
+ original.drawImage(image,0,0,canvas.width,canvas.height)
+ canvas.table=scanTable(original.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height)
+ if(canvas.table)return canvas
+ }
  canvas.width=Math.round(image.width*scale)
  canvas.height=Math.round(image.height*scale)
  const ctx=canvas.getContext('2d',{willReadFrequently:true})
@@ -418,8 +518,9 @@ async function prepareShot(file){
  }finally{URL.revokeObjectURL(url)}
 }
 $('shot').onchange=async e=>{
- const file=e.target.files[0]
- if(!file)return
+ const files=Array.from(e.target.files)
+ if(!files.length)return
+ if(files.length>2){$('status').textContent='同じ実戦の画像を2枚まで選んでください。';e.target.value='';return}
  busy=true
  for(const k of ['machine','shot','count','ocr','games',...Object.keys(d.counts)])$(k).disabled=true
  update()
@@ -428,12 +529,28 @@ $('shot').onchange=async e=>{
  $('readText').disabled=$('raw').disabled=true
  const stop=new Promise((_,reject)=>{
  $('cancelOCR').onclick=()=>reject(Error('cancel'))
- timer=setTimeout(()=>reject(Error('timeout')),90000)
+ timer=setTimeout(()=>reject(Error('timeout')),90000*files.length)
  })
  try{
  await Promise.race([stop,(async()=>{
  $('status').textContent='画像を処理中…'
- const image=await prepareShot(file)
+ const images=[]
+ for(const file of files){
+ images.push(await prepareShot(file))
+ if(done)return
+ }
+ const tables=images.map(img=>img.table)
+ const combined=combineTables(tables)
+ const asText=values=>Object.entries(values).map(([k,v])=>k==='games'?'総プレイ数 '+v+'G':k+' '+v+'回').join('\n')
+ if(combined){
+ applyText(asText(combined))
+ $('status').textContent=files.length+'枚を読み取りました。'+$('status').textContent
+ return
+ }
+ if(tables.every(Boolean)){
+ $('status').textContent='2枚の数値が一致しません。同じ実戦の画像か確認し、1枚ずつお試しください。'
+ return
+ }
  if(done)return
  stage='OCRの準備'
  $('status').textContent='OCRを準備中… 初回は言語データを取得します。'
@@ -451,6 +568,11 @@ $('shot').onchange=async e=>{
  }})
  if(done){worker.terminate();return}
  stage='文字の読み取り'
+ const pages=[]
+ for(const [index,image] of images.entries()){
+ if(done)return
+ if(image.table){pages.push(combineTables([image.table]));continue}
+ stage=(index+1)+'枚目の読み取り'
  await worker.setParameters({tessedit_pageseg_mode:'6'})
  let {data}=await worker.recognize(image)
  if(done)return
@@ -462,7 +584,24 @@ $('shot').onchange=async e=>{
  if(done)return
  if(score(retry.data)>score(data))data=retry.data
  }
- applyText(data.text)
+ pages.push(data.text)
+ }
+ const merged={}
+ const raw=[]
+ const conflicts=new Set()
+ for(const page of pages){
+ const values=typeof page==='string'?parseOCR(page,m.roles,m.id):page
+ raw.push(typeof page==='string'?page:asText(page))
+ for(const [k,v] of Object.entries(values)){
+ if(merged[k]!=null&&merged[k]!==v)conflicts.add(k)
+ merged[k]=v
+ }
+ }
+ for(const k of conflicts)delete merged[k]
+ applyText(asText(merged))
+ d.raw=$('raw').value=raw.join('\n\n')
+ $('status').textContent=pages.length+'枚を読み取りました。'+$('status').textContent
+ if(conflicts.size)$('status').textContent+=' 数値が異なるため要確認 '+[...conflicts].join('、')
  })()])
  }catch(err){
  $('status').textContent=err.message==='cancel'?'読み取りを中止しました。':stage+(err.message==='timeout'?'が時間切れになりました。':'に失敗しました。')+'写真アプリでコピーした文字を下に貼り付けることもできます。'
