@@ -15,7 +15,11 @@ summary{cursor:pointer}input,textarea{margin-top:4px;background:#10131c}textarea
 <main>
 <nav><button id="count">⊞　カチカチくん</button><button id="ocr">▣　ユニメモ OCR</button></nav>
 <select id="machine" aria-label="機種"></select>
-<div id="upload" hidden><label>スクリーンショットを選択<input type="file" id="shot" accept="image/*"></label><p id="status">端末内で読み取り、下の欄で修正できます。</p><details><summary>認識テキスト</summary><pre id="raw"></pre></details></div>
+<div id="upload" hidden><label>スクリーンショットを選択<input type="file" id="shot" accept="image/*"></label>
+<p id="status" role="status"></p><button hidden id="cancelOCR">読み取りを中止</button>
+<details id="textPanel"><summary>認識テキストを確認・貼り付け</summary>
+<textarea id="raw" rows="6" placeholder="写真アプリでコピーした文字も使えます。例&#10;総ゲーム数 4000G&#10;BB 15回&#10;RB 13回"></textarea>
+<button id="readText">このテキストから入力</button></details></div>
 <div class="line"><label for="games">現在のゲーム数</label><input type="number" id="games" inputmode="numeric" min="1" placeholder="0"> G</div>
 <div id="metrics"></div>
 <div id="legend">● 設定1未満　● 1〜4　● 5以上　● 6以上</div>
@@ -171,11 +175,18 @@ function grade(x,d){
 function parseOCR(text,roles,id){
  const aliases={games:'総ゲーム数|通常ゲーム数|総プレイ数|ゲーム数|総回転数|総G数|プレイ数',BB:'BIGBONUS|ビッグボーナス|BIG|BB',RB:'REGULARBONUS|レギュラーボーナス|REG|RB',ぶどう:'ブドウ|ぶどう|葡萄',羽:'羽根|羽|ハネ',風鈴:'風鈴|ふうりん',氷:'氷|こおり'}
  const out={}
- const lines=text.normalize('NFKC').toUpperCase().replace(/[ \t,]/g,'').split(/\r?\n/)
+ const lines=text.normalize('NFKC').toUpperCase()
+ .replace(/[ \t,，]/g,'').replace(/[|｜【】「」■◆●・]/g,'')
+ .replace(/通常時(?:の)?(?:総)?ゲーム数/g,'通常ゲーム数')
+ .replace(/(?:回転数|総遊技数|総遊戯数|遊技ゲーム数|プレイゲーム数)/g,'ゲーム数')
+ .replace(/B[I1L]G(?:ボーナス)?/g,'BIG').replace(/REG(?:ボーナス)?/g,'REG')
+ .replace(/合成/g,'合算').replace(/回[数教]/g,'回数')
+ .replace(/([回G])(?=BB|RB|BIG|REG|ベル|スイカ|チェリー)/g,'$1\n')
+ .split(/\r?\n/).filter(Boolean)
  for(const k of ['games','BB','RB',...roles]){
- const pattern=new RegExp('^(?:[●■・◆]*)('+ (aliases[k]||k) +')(?:成立|出現|合算|合計|獲得|回数|数|[:=])*([0-9]{1,6})(?:回|G|$|[(])')
+ const pattern=new RegExp('^(?:[^ぁ-んァ-ヶ一-龠A-Z0-9]*)(?:通常時|通常|累計|総)?('+ (aliases[k]||k) +')(?:成立|出現|合算|合計|獲得|当選|入賞|回数|数|[(]合算[)]|[:=•-])*([0-9]{1,6})(?:回|G|ゲーム|$|[(])')
  for(let i=0;i<lines.length;i++){
- const match=pattern.exec(lines[i])||(/^\d/.test(lines[i+1])&&pattern.exec(lines[i]+lines[i+1]))
+ const match=pattern.exec(lines[i])||(!/\d$/.test(lines[i])&&/^\d/.test(lines[i+1])&&pattern.exec(lines[i]+lines[i+1]))
  if(match){out[k]=Number(match[2]);break}
  }
  }
@@ -272,7 +283,8 @@ function switchMachine(){
  $('tie').textContent=m.id==='thunder-v'?'通常時の小役は各A＋Bの合計回数を入力してください。BIG中のベルは除きます。':m.id==='neo'?'ぶどうは設定1〜5、REGは5・6が同値です。重なる場合は上位の色を表示します。':''
  $('title').textContent=counting?'小役・ボーナス':'読み取り結果の編集'
  $('shot').value=''
- $('raw').textContent=d.raw||''
+ $('raw').value=d.raw||''
+ $('textPanel').open=false
  $('status').textContent='画像は端末内で処理します。BB・RBは必須、小役の空欄は未計測です。'
  $('fields').replaceChildren()
  for(const k of counting?[...m.roles,...buttons]:['BB','RB',...m.roles]){
@@ -337,33 +349,100 @@ $('memo').oninput=e=>{d.memo=e.target.value}
 $('machine').onchange=switchMachine
 for(const k of ['count','ocr'])$(k).onclick=()=>mode(k)
 mode('count')
+function applyText(text){
+ d.raw=$('raw').value=text
+ const values=parseOCR(text,m.roles,m.id)
+ for(const [k,v] of Object.entries(values)){
+ $(k).value=v
+ if(k==='games')d.games=v
+ else d.counts[k]=v
+ }
+ const missing=['games',...Object.keys(d.counts)].filter(k=>values[k]==null).map(k=>k==='games'?'G数':k)
+ $('textPanel').open=!Object.keys(values).length
+ $('status').textContent=Object.keys(values).length+'項目を反映。'+(missing.length?'未検出（変更なし） '+missing.join('、')+'。':'')+'画像と照合してください。'
+ update()
+}
+$('readText').onclick=()=>applyText($('raw').value)
+async function prepareShot(file){
+ const image=new Image()
+ const url=URL.createObjectURL(file)
+ try{
+ image.src=url
+ await image.decode()
+ const canvas=document.createElement('canvas')
+ const scale=Math.min(1.6,1440/image.width,4000/image.height)
+ canvas.width=Math.round(image.width*scale)
+ canvas.height=Math.round(image.height*scale)
+ const ctx=canvas.getContext('2d',{willReadFrequently:true})
+ ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height)
+ ctx.drawImage(image,0,0,canvas.width,canvas.height)
+ const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),p=pixels.data
+ let dark=0
+ for(let i=0;i<p.length;i+=4){
+ p[i]=.299*p[i]+.587*p[i+1]+.114*p[i+2]
+ if(p[i]<128)dark++
+ }
+ const invert=dark>p.length/8
+ for(let i=0;i<p.length;i+=4)p[i]=p[i+1]=p[i+2]=128+1.45*((invert?255-p[i]:p[i])-128)
+ ctx.putImageData(pixels,0,0)
+ return canvas
+ }finally{URL.revokeObjectURL(url)}
+}
 $('shot').onchange=async e=>{
  const file=e.target.files[0]
  if(!file)return
  busy=true
  for(const k of ['machine','shot','count','ocr','games',...Object.keys(d.counts)])$(k).disabled=true
  update()
- let worker
+ let worker,timer,done=false,stage='画像の展開'
+ $('cancelOCR').hidden=false
+ $('readText').disabled=$('raw').disabled=true
+ const stop=new Promise((_,reject)=>{
+ $('cancelOCR').onclick=()=>reject(Error('cancel'))
+ timer=setTimeout(()=>reject(Error('timeout')),90000)
+ })
  try{
+ await Promise.race([stop,(async()=>{
+ $('status').textContent='画像を処理中…'
+ const image=await prepareShot(file)
+ if(done)return
+ stage='OCRの準備'
  $('status').textContent='OCRを準備中… 初回は言語データを取得します。'
  if(!window.Tesseract)await new Promise((ok,fail)=>{
  const script=document.createElement('script')
  script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'
  script.onload=ok;script.onerror=fail;document.head.append(script)
  })
- worker=await Tesseract.createWorker('jpn+eng',1,{logger:x=>{if(x.status==='recognizing text')$('status').textContent='読み取り中 '+Math.round(x.progress*100)+'%'}})
+ if(done)return
+ stage='言語データの取得'
+ worker=await Tesseract.createWorker('jpn+eng',1,{logger:x=>{
+ if(done)return
+ if(x.status==='recognizing text')$('status').textContent='読み取り中 '+Math.round(x.progress*100)+'%'
+ if(x.status==='loading language traineddata')$('status').textContent='言語データを取得中…'
+ }})
+ if(done){worker.terminate();return}
+ stage='文字の読み取り'
  await worker.setParameters({tessedit_pageseg_mode:'6'})
- const {data}=await worker.recognize(file)
- $('raw').textContent=d.raw=data.text
- const values=parseOCR(data.text,m.roles,m.id)
- for(const [k,v] of Object.entries(values)){
- $(k).value=v
- if(k==='games')d.games=v
- else d.counts[k]=v
+ let {data}=await worker.recognize(image)
+ if(done)return
+ const score=x=>Object.keys(parseOCR(x.text,m.roles,m.id)).length
+ if(score(data)<3){
+ $('status').textContent='別の配置で再読み取り中…'
+ await worker.setParameters({tessedit_pageseg_mode:'11'})
+ const retry=await worker.recognize(image)
+ if(done)return
+ if(score(retry.data)>score(data))data=retry.data
  }
- $('status').textContent=Object.keys(values).length+'項目を反映。未検出の欄は以前の値を保持します。画像と照合してください。'
- }catch{$('status').textContent='読み取りに失敗しました。通信環境と画像形式を確認するか、手動で入力してください。'}
+ applyText(data.text)
+ })()])
+ }catch(err){
+ $('status').textContent=err.message==='cancel'?'読み取りを中止しました。':stage+(err.message==='timeout'?'が時間切れになりました。':'に失敗しました。')+'写真アプリでコピーした文字を下に貼り付けることもできます。'
+ $('textPanel').open=true
+ }
  finally{
+ done=true;clearTimeout(timer)
+ $('cancelOCR').hidden=true
+ $('readText').disabled=$('raw').disabled=false
  worker?.terminate();busy=false
  for(const k of ['machine','shot','count','ocr','games',...Object.keys(d.counts)])$(k).disabled=false
  $('shot').value='';update()
