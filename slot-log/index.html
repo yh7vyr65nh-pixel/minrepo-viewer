@@ -1,0 +1,372 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Slot Log | 設定推測</title><style>*{box-sizing:border-box}body{color-scheme:dark;margin:0 auto;background:#0b0d13;color:#f4f6ff;font:14px system-ui,sans-serif;max-width:540px;padding:0 16px 50px;--mint:#60f5cb;--edge:#2a3040;font-variant-numeric:tabular-nums}
+header,.line,.row{display:flex;align-items:center;gap:8px}header{justify-content:space-between;padding:18px 0}strong{font:bold italic 21px Arial;letter-spacing:1px}i{display:inline-block;width:6px;height:17px;transform:skew(-15deg);background:var(--mint);box-shadow:9px -5px var(--mint),18px -1px var(--mint);margin-right:24px}
+button,input,textarea,select,section,form,nav,dialog,#upload{background:#171b26;border:1px solid var(--edge);border-radius:13px;color:inherit;font:inherit;padding:12px;min-width:0}
+button{font-weight:650;cursor:pointer;touch-action:manipulation;user-select:none}button:active{transform:scale(.97)}button:disabled{opacity:.45}header button,.line button,#close{font-size:12px;padding:9px;color:#c6ccda}
+nav,.pair,#fields,#metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px}nav{padding:4px;gap:0}nav button{background:none;color:#a5aec2;border:none;padding:12px 0;font-size:clamp(12px,3.6vw,15px)}.on,#save{background:var(--mint);color:#05251e;border-radius:10px}
+input,select,textarea,#save{width:100%;font-size:16px}select{font-weight:bold;margin:14px 0}.line{margin:5px 0 12px}.line label,h2{flex:1;font-weight:bold}#games{width:43%;text-align:right;font:bold 25px Arial;padding:8px}
+#metrics{grid-template-columns:repeat(3,1fr);gap:6px}article{background:#161a24;text-align:center;padding:13px 0;border-radius:12px;color:#b4bdd2;font-size:12px}b{display:block;font:bold clamp(17px,5vw,24px) Arial;margin-top:7px;color:white}.red{color:#ff697e}.green{color:#65ff91}.yellow{color:#ffe267}.cyan,a,small,output{color:var(--mint)}.cyan{color:#43eaff}
+#legend,p,summary,label,small{font-size:12px;color:#a9b3c8;line-height:1.7}#legend{text-align:center;margin:9px 0 18px;font-size:11px}h2{font-size:16px;margin:0}small,#close{float:right;color:var(--mint)}
+.tile{display:flex;border-radius:16px;background:#241a2a;border:1px solid #593248;color:#ff94ac;overflow:hidden}.tile:nth-child(n+4){background:#152239;border-color:#28496f;color:#83baff}.tile:first-child{grid-column:span 2;background:linear-gradient(105deg,#39255b,#231b39);border-color:#7450a7;color:#d5b3ff}
+.tile button{background:none;border:0;padding:10px 3px;font-size:13px}.tile button:first-child{flex:1;min-height:84px}.tile button+button{width:42px;background:#ffffff07;font-size:22px}.tile b{font-size:29px;margin:3px 0}.tile:first-child b{display:inline-block;margin:0 18px;font-size:36px;vertical-align:middle}.tile button:active{background:#ffffff16}
+section,form,#upload{padding:16px;margin:16px 0}#chart{margin:15px 0}.row{margin:10px 0;font-size:13px}.row div{flex:1;background:#303647;border-radius:6px}.row span{display:block;height:10px;border-radius:6px;background:#818caa;transition:width .2s}.row em{width:56px;text-align:right;font-style:normal}.top span{background:var(--mint)}.top{color:var(--mint)}
+summary{cursor:pointer}input,textarea{margin-top:4px;background:#10131c}textarea,.pair,output{display:block;margin:12px 0}.pair{display:grid}.pair label,#fields label{min-width:0}dialog{width:min(94%,500px);max-height:85vh}dialog::backdrop{background:#000a}pre,#list{white-space:pre-wrap;overflow-wrap:anywhere}#list details{border-top:1px solid var(--edge);padding:12px 0}#list summary{font-size:14px;color:white}table{width:100%;font-size:12px;text-align:right;margin-top:10px}#rates{overflow:auto}#shot{font-size:13px}
+</style>
+<header><strong><i></i> SLOT LOG</strong><button id="historyBtn">◷　実戦履歴</button></header>
+<main>
+<nav><button id="count">⊞　カチカチくん</button><button id="ocr">▣　ユニメモ OCR</button></nav>
+<select id="machine" aria-label="機種"></select>
+<div id="upload" hidden><label>スクリーンショットを選択<input type="file" id="shot" accept="image/*"></label><p id="status">端末内で読み取り、下の欄で修正できます。</p><details><summary>認識テキスト</summary><pre id="raw"></pre></details></div>
+<div class="line"><label for="games">現在のゲーム数</label><input type="number" id="games" inputmode="numeric" min="1" placeholder="0"> G</div>
+<div id="metrics"></div>
+<div id="legend">● 設定1未満　● 1〜4　● 5以上　● 6以上</div>
+<p id="tie"></p>
+<div class="line"><h2 id="title"></h2><button id="undo">↶  ひとつ戻す</button><button id="reset">リセット</button></div>
+<div id="fields"></div>
+<section><h2>設定期待度 <small id="best"></small></h2><div id="chart"></div><p id="hint"></p><details><summary>解析値と推測方法</summary><div id="rates"></div><p>設定ごとの事前確率は均等です。単独とチェリー重複を合計し、BB・RB・その他の多項分布と、表にある計測済み小役の二項分布を掛け合わせた近似です。小役の相関や同時当選は考慮しません。色は実測値の比較で、設定の確定を意味しません。</p><a id="source" target="_blank" rel="noopener">参考データ ↗</a></details></section>
+<form><h2>実戦メモ</h2><p>履歴はこのブラウザ内に保存されます。サイトデータを削除すると消えます。</p><div class="pair"><label>日付<input required type="date" id="day"></label><label>ホール名<input id="hall" maxlength="100" placeholder="任意"></label></div><textarea id="memo" maxlength="2000" placeholder="台番号・気づいたこと"></textarea><button id="save">実戦データを保存</button><output id="message"></output></form>
+</main><dialog><button id="close">閉じる ×</button><h2>実戦履歴</h2><div id="list"></div></dialog>
+<script type="module">const models=[
+  {
+    "id": "my",
+    "name": "マイジャグラーV",
+    "mode": "count",
+    "roles": [
+      "ぶどう"
+    ],
+    "settings": [1,2,3,4,5,6],
+    "rates": {
+      "BB": [273.1,270.8,266.4,254,240.1,229.1],
+      "RB": [409.6,385.5,336.1,290,268.6,229.1],
+      "ぶどう": [5.9,5.88,5.82,5.81,5.79,5.69]
+    },
+    "source": "https://zenailab.jp/juggler-count-ai/machines/myjuggler5/"
+  },
+  {
+    "id": "neo",
+    "name": "ネオアイムジャグラーEX",
+    "mode": "count",
+    "roles": [
+      "ぶどう"
+    ],
+    "settings": [1,2,3,4,5,6],
+    "rates": {
+      "BB": [273.1,269.7,269.7,259,259,255],
+      "RB": [439.8,399.6,331,315.1,255,255],
+      "ぶどう": [6.02,6.02,6.02,6.02,6.02,5.8]
+    },
+    "source": "https://zenailab.jp/juggler-count-ai/machines/neoimjugglerex/"
+  },
+  {
+    "id": "gogo",
+    "name": "ゴーゴージャグラー3",
+    "mode": "count",
+    "roles": [
+      "ぶどう"
+    ],
+    "settings": [1,2,3,4,5,6],
+    "rates": {
+      "BB": [259,258,257,254,247.3,234.9],
+      "RB": [354.2,332.7,306.2,268.6,247.3,234.9],
+      "ぶどう": [6.25,6.2,6.15,6.07,6,5.92]
+    },
+    "source": "https://zenailab.jp/juggler-count-ai/machines/gogojuggler3/"
+  },
+  {
+    "id": "alex",
+    "name": "アレックスブライト",
+    "mode": "ocr",
+    "roles": [
+      "羽",
+      "3枚役",
+      "チェリー",
+      "ぶどう"
+    ],
+    "settings": [1,2,5,6],
+    "rates": {
+      "BB": [309.1,303.4,295.4,284.4],
+      "RB": [428.3,409.6,366.1,312.1],
+      "羽": [13.4,13,12.6,12.2],
+      "3枚役": [40.5,38.1,39.2,38.3]
+    },
+    "source": "https://p-town.dmm.com/specials/4369"
+  },
+  {
+    "id": "hana",
+    "name": "新ハナビ",
+    "mode": "ocr",
+    "roles": [
+      "風鈴",
+      "氷",
+      "チェリー"
+    ],
+    "settings": [1,2,5,6],
+    "rates": {
+      "BB": [277.7,268.6,256,248.2],
+      "RB": [356.2,331,306.2,280.1],
+      "風鈴": [7.7,7.6,7.5,7.3]
+    },
+    "source": "https://p.hisshobon.jp/machine/3661/1/83352"
+  },
+  {
+    "id": "vs",
+    "name": "バーサスリヴァイズ",
+    "mode": "ocr",
+    "roles": [
+      "ベル",
+      "スイカ",
+      "チェリー"
+    ],
+    "settings": [1,2,5,6],
+    "rates": {
+      "BB": [292.6,284.9,275.4,264.3],
+      "RB": [374.5,341.3,319.7,292.6],
+      "ベル": [7.2,7.1,6.9,6.8]
+    },
+    "source": "https://p-town.dmm.com/specials/2556"
+  }
+]
+
+;
+const schema="CREATE TABLE IF NOT EXISTS sessions(\n id INTEGER PRIMARY KEY,\n day TEXT NOT NULL, hall TEXT NOT NULL, machine TEXT NOT NULL,\n games INTEGER NOT NULL CHECK(games>0), bb INTEGER NOT NULL, rb INTEGER NOT NULL,\n counts TEXT NOT NULL CHECK(json_valid(counts)),\n results TEXT NOT NULL CHECK(json_valid(results)),\n memo TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP\n);\nCREATE INDEX IF NOT EXISTS by_day ON sessions(day DESC,id DESC);\n"
+;
+const buttons=['単独BB','チェリーBB','単独RB','チェリーRB']
+function totals(m,c){
+ return m.mode==='count'?{BB:c[buttons[0]]+c[buttons[1]],RB:c[buttons[2]]+c[buttons[3]]}:{BB:c.BB,RB:c.RB}
+}
+function estimate(m,g,c){
+ const {BB,RB}=totals(m,c)
+ if(!Number.isInteger(g)||g<1||g>999999||BB+RB>g||
+ [...m.roles,...(m.mode==='count'?buttons:['BB','RB'])].some(k=>
+ !(m.roles.includes(k)&&c[k]===null)&&(!Number.isInteger(c[k])||c[k]<0||c[k]>g)))return null
+ const scores=m.settings.map((s,i)=>{
+ const p=1/m.rates.BB[i],q=1/m.rates.RB[i]
+ let ll=BB*Math.log(p)+RB*Math.log(q)+(g-BB-RB)*Math.log1p(-p-q)
+ for(const k of m.roles)if(c[k]!=null&&m.rates[k]){
+ const r=1/m.rates[k][i]
+ ll+=c[k]*Math.log(r)+(g-c[k])*Math.log1p(-r)
+ }
+ return ll
+ })
+ const w=scores.map(x=>Math.exp(x-Math.max(...scores)))
+ return Object.fromEntries(m.settings.map((s,i)=>[s,100*w[i]/w.reduce((a,b)=>a+b)]))
+}
+function grade(x,d){
+ return !x?'idle':x<=d.at(-1)?'cyan':x<=d.at(-2)?'green':x<=d[0]?'yellow':'red'
+}
+function parseOCR(text,roles){
+ const aliases={games:'総ゲーム数|通常ゲーム数|総プレイ数|ゲーム数|総回転数|総G数|プレイ数',BB:'BIGBONUS|ビッグボーナス|BIG|BB',RB:'REGULARBONUS|レギュラーボーナス|REG|RB',ぶどう:'ブドウ|ぶどう|葡萄',羽:'羽根|羽|ハネ',風鈴:'風鈴|ふうりん',氷:'氷|こおり'}
+ const out={}
+ const lines=text.normalize('NFKC').toUpperCase().replace(/[ \t,]/g,'').split(/\r?\n/)
+ for(const k of ['games','BB','RB',...roles]){
+ const pattern=new RegExp('^(?:[●■・◆]*)('+ (aliases[k]||k) +')(?:成立|出現|合算|合計|獲得|回数|数|[:=])*([0-9]{1,6})(?:回|G|$|[(])')
+ for(let i=0;i<lines.length;i++){
+ const match=pattern.exec(lines[i])||(/^\d/.test(lines[i+1])&&pattern.exec(lines[i]+lines[i+1]))
+ if(match){out[k]=Number(match[2]);break}
+ }
+ }
+ return out
+}
+
+;
+let engine
+async function sessions(url,options){
+ const base='https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/'
+ if(!engine){
+  if(!window.initSqlJs)await new Promise((resolve,reject)=>{
+   const script=document.createElement('script')
+   script.src=base+'sql-wasm.js'
+   script.onload=resolve
+   script.onerror=reject
+   document.head.append(script)
+  })
+  engine=await window.initSqlJs({locateFile:name=>base+name})
+ }
+ return new Promise((resolve,reject)=>{
+  const open=indexedDB.open('slot-log-v1',1)
+  open.onupgradeneeded=()=>open.result.createObjectStore('sqlite')
+  open.onerror=()=>reject(open.error)
+  open.onsuccess=()=>{
+   const store=open.result
+   const tx=store.transaction('sqlite',options?'readwrite':'readonly')
+   const table=tx.objectStore('sqlite')
+   const get=table.get('sessions')
+   let rows=[]
+   tx.oncomplete=()=>{store.close();resolve({ok:true,json:()=>rows})}
+   tx.onabort=()=>{store.close();reject(tx.error)}
+   get.onsuccess=()=>{
+    let db
+    try{
+     db=new engine.Database(get.result)
+     db.run(schema)
+     if(options){
+      const {day,hall,machine,games,counts,skip,memo}=JSON.parse(options.body)
+      const machineDef=models.find(x=>x.id===machine)
+      const results=estimate(machineDef,games,skip?{...counts,'ぶどう':null}:counts)
+      if(!results)throw Error('入力エラー')
+      const {BB,RB}=totals(machineDef,counts)
+      if(skip)counts['ぶどう推測除外']='あり'
+      db.run('INSERT INTO sessions(day,hall,machine,games,bb,rb,counts,results,memo) VALUES(?,?,?,?,?,?,?,?,?)',
+       [day,hall,machine,games,BB,RB,JSON.stringify(counts),JSON.stringify(results),memo])
+      table.put(db.export(),'sessions')
+     }else{
+      const stmt=db.prepare('SELECT * FROM sessions ORDER BY day DESC,id DESC')
+      while(stmt.step())rows.push(stmt.getAsObject())
+      stmt.free()
+     }
+    }catch(error){tx.abort();reject(error)}
+    finally{db?.close()}
+   }
+  }
+ })
+}
+
+;
+const drafts={}, selected={}
+let m,d,busy=false
+$('day').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
+$('legend').innerHTML=['設定1未満','1〜4','5以上','6以上'].map((v,i)=>'<span class="'+['red','yellow','green','cyan'][i]+'">●</span> '+v).join('　')
+function mode(key){
+ if(busy)return
+ for(const k of ['count','ocr'])$(k).className=k===key?'on':''
+ $('machine').replaceChildren(...models.filter(x=>x.mode===key).map(x=>new Option(x.name,x.id)))
+ if(selected[key])$('machine').value=selected[key]
+ switchMachine()
+}
+function switchMachine(){
+ m=models.find(x=>x.id===$('machine').value)
+ selected[m.mode]=m.id
+ const counting=m.mode==='count'
+ d=drafts[m.id]??={games:'',counts:Object.fromEntries([...m.roles,...(counting?buttons:['BB','RB'])].map(k=>[k,counting?0:null])),stack:[],memo:''}
+ $('games').value=d.games
+ $('memo').value=d.memo
+ $('upload').hidden=counting
+ $('legend').hidden=!counting
+ $('undo').hidden=!counting
+ $('tie').textContent=m.id==='neo'?'ぶどうは設定1〜5、REGは5・6が同値です。重なる場合は上位の色を表示します。':''
+ $('title').textContent=counting?'小役・ボーナス':'読み取り結果の編集'
+ $('shot').value=''
+ $('raw').textContent=d.raw||''
+ $('status').textContent='画像は端末内で処理します。BB・RBは必須、小役の空欄は未計測です。'
+ $('fields').replaceChildren()
+ for(const k of counting?[...m.roles,...buttons]:['BB','RB',...m.roles]){
+ const el=document.createElement(counting?'div':'label')
+ if(counting){
+ el.className='tile'
+ el.innerHTML='<button>'+(k==='ぶどう'?'🍇 ':'')+k+' ＋<b></b></button><button aria-label="'+k+'を減らす">−</button>'
+ el.querySelector('b').id=k
+ el.firstChild.onclick=()=>change(k,1)
+ el.lastChild.onclick=()=>change(k,-1)
+ }else{
+ el.textContent=k+(m.rates[k]?'':'（記録のみ）')
+ const field=document.createElement('input')
+ field.type='number';field.inputMode='numeric';field.min=0;field.id=k;field.value=d.counts[k]??''
+ field.oninput=()=>{d.counts[k]=field.value===''?null:Number(field.value);update()}
+ el.append(field)
+ }
+ $('fields').append(el)
+ }
+ if(counting){
+ const label=document.createElement('label')
+ label.innerHTML='<input style="width:auto" type="checkbox"> ぶどうを推測から除外'
+ label.firstChild.checked=!!d.skip
+ label.firstChild.onchange=e=>{d.skip=e.target.checked;update()}
+ $('fields').append(label)
+ }
+ $('metrics').innerHTML=[m.roles[0],'ボーナス合算','REG確率'].map((k,i)=>'<article>'+k+'<b id="metric'+i+'"></b></article>').join('')
+ $('rates').innerHTML='<table><tr><th>設定</th>'+Object.keys(m.rates).map(k=>'<th>'+k+'</th>').join('')+'</tr>'+m.settings.map((s,i)=>'<tr><td>'+s+'</td>'+Object.values(m.rates).map(a=>'<td>1/'+a[i]+'</td>').join('')+'</tr>').join('')+'</table>'
+ $('source').href=m.source
+ update()
+}
+function change(k,n){
+ if(d.counts[k]+n<0)return
+ d.stack.push([k,n]);d.counts[k]+=n;update()
+}
+function measured(){return {...d.counts,...d.skip&&{'ぶどう':null}}}
+function update(){
+ $('message').textContent=''
+ const g=Number(d.games),c=measured(),{BB,RB}=totals(m,c)
+ if(m.mode==='count')for(const k in d.counts)$(k).textContent=d.counts[k]
+ $('undo').disabled=!d.stack.length
+ const r=m.rates
+ const limits=[r[m.roles[0]],r.BB.map((x,i)=>Number((1/(1/x+1/r.RB[i])).toFixed(1))),r.RB]
+ ;[d.counts[m.roles[0]],BB==null||RB==null?null:BB+RB,RB].forEach((n,i)=>{
+ const el=$('metric'+i),x=g>0&&n>0?g/n:0
+ const value=x?'1/'+x.toFixed(i?1:2):'1/—'
+ el.className=m.mode==='count'?grade(x,limits[i]):''
+ if(el.textContent!==value&&el.textContent&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{transform:'scale(1)'},{transform:'scale(1.09)'},{transform:'scale(1)'}],180)
+ el.textContent=value
+ })
+ const result=estimate(m,g,c)
+ const max=result&&Math.max(...Object.values(result))
+ $('save').disabled=!result||busy
+ $('best').textContent=result?'BB '+BB+'　RB '+RB:''
+ $('hint').textContent=result?'推測値は試行数や計測の精度に左右されます。':'G数とBB・RBを入力してください。各回数とボーナス合計はG数以下の整数です。'
+ $('chart').innerHTML=m.settings.map(s=>'<div class="row '+(result&&result[s]===max?'top':'')+'">設定 '+s+'<div><span style="width:'+(result?.[s]||0)+'%"></span></div><em>'+(result?result[s].toFixed(1)+'%':'—')+'</em></div>').join('')
+}
+$('undo').onclick=()=>{const [k,n]=d.stack.pop();d.counts[k]-=n;update()}
+$('reset').onclick=()=>{if(!busy&&confirm('この機種の入力とメモを消去しますか？')){delete drafts[m.id];switchMachine()}}
+$('games').oninput=e=>{d.games=e.target.value;update()}
+$('memo').oninput=e=>{d.memo=e.target.value}
+$('machine').onchange=switchMachine
+for(const k of ['count','ocr'])$(k).onclick=()=>mode(k)
+mode('count')
+$('shot').onchange=async e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ busy=true
+ for(const k of ['machine','shot','count','ocr','games',...Object.keys(d.counts)])$(k).disabled=true
+ update()
+ let worker
+ try{
+ $('status').textContent='OCRを準備中… 初回は言語データを取得します。'
+ if(!window.Tesseract)await new Promise((ok,fail)=>{
+ const script=document.createElement('script')
+ script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'
+ script.onload=ok;script.onerror=fail;document.head.append(script)
+ })
+ worker=await Tesseract.createWorker('jpn+eng',1,{logger:x=>{if(x.status==='recognizing text')$('status').textContent='読み取り中 '+Math.round(x.progress*100)+'%'}})
+ await worker.setParameters({tessedit_pageseg_mode:'6'})
+ const {data}=await worker.recognize(file)
+ $('raw').textContent=d.raw=data.text
+ const values=parseOCR(data.text,m.roles)
+ for(const [k,v] of Object.entries(values)){
+ $(k).value=v
+ if(k==='games')d.games=v
+ else d.counts[k]=v
+ }
+ $('status').textContent=Object.keys(values).length+'項目を反映。未検出の欄は以前の値を保持します。画像と照合してください。'
+ }catch{$('status').textContent='読み取りに失敗しました。通信環境と画像形式を確認するか、手動で入力してください。'}
+ finally{
+ worker?.terminate();busy=false
+ for(const k of ['machine','shot','count','ocr','games',...Object.keys(d.counts)])$(k).disabled=false
+ $('shot').value='';update()
+ }
+}
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault()
+ $('save').disabled=true
+ try{
+ const res=await sessions('/api/sessions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({day:$('day').value,hall:$('hall').value,machine:m.id,games:Number(d.games),counts:d.counts,skip:!!d.skip,memo:d.memo})})
+ if(!res.ok)throw Error()
+ $('message').textContent='保存しました。実戦履歴から確認できます。'
+ }catch{$('message').textContent='保存できませんでした。入力と接続を確認してください。';$('save').disabled=false}
+}
+const dialog=document.querySelector('dialog')
+$('close').onclick=()=>dialog.close()
+$('historyBtn').onclick=async()=>{
+ dialog.showModal()
+ const list=$('list')
+ list.textContent='取得中…'
+ try{
+ const rows=await (await sessions('/api/sessions')).json()
+ const sum=k=>rows.reduce((n,x)=>n+x[k],0)
+ list.textContent=rows.length+'件　'+sum('games').toLocaleString()+' G　BB '+sum('bb')+'　RB '+sum('rb')+'\n\n'
+ for(const x of rows){
+ const el=document.createElement('details'),head=document.createElement('summary')
+ head.textContent=x.day+'　'+(models.find(y=>y.id===x.machine)?.name||x.machine)+'\n'+x.games+' G　BB '+x.bb+'　RB '+x.rb+'　'+x.hall
+ el.append(head,'\n'+Object.entries(JSON.parse(x.counts)).map(([k,v])=>k+' '+(v??'—')).join('　')+'\n'+Object.entries(JSON.parse(x.results)).map(([k,v])=>'設定'+k+' '+v.toFixed(1)+'%').join('　')+'\n'+x.memo)
+ list.append(el)
+ }
+ }catch{list.textContent='履歴を取得できませんでした。'}
+}
+</script></html>
