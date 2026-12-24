@@ -26,7 +26,7 @@ summary{cursor:pointer}input,textarea{margin-top:4px;background:#10131c}textarea
 <p id="tie"></p>
 <div class="line"><h2 id="title"></h2><button id="undo">↶  ひとつ戻す</button><button id="reset">リセット</button></div>
 <div id="fields"></div>
-<section><h2>設定期待度 <small id="best"></small></h2><div id="chart"></div><p id="hint"></p><details><summary>解析値と推測方法</summary><div id="rates"></div><p>設定ごとの事前確率は均等です。単独とチェリー重複を合計し、BB・RB・その他の多項分布と、表にある計測済み小役の二項分布を掛け合わせた近似です。小役の相関や同時当選は考慮しません。色は実測値の比較で、設定の確定を意味しません。</p><a id="source" target="_blank" rel="noopener">参考データ ↗</a></details></section>
+<section><h2>設定期待度 <small id="best"></small></h2><div id="chart"></div><p id="hint"></p><details><summary>解析値と推測方法</summary><div id="rates"></div><p>設定ごとの事前確率は均等です。単独とチェリー重複を合計し、BB・RB・その他の多項分布と、計測済み小役の分布（合算のみは二項分布、内訳ありは多項分布）を掛け合わせた近似です。小役の相関や同時当選は考慮しません。色は実測値の比較で、設定の確定を意味しません。</p><a id="source" target="_blank" rel="noopener">参考データ ↗</a></details></section>
 <form><h2>実戦メモ</h2><p>履歴はこのブラウザ内に保存されます。サイトデータを削除すると消えます。</p><div class="pair"><label>日付<input required type="date" id="day"></label><label>ホール名<input id="hall" maxlength="100" placeholder="任意"></label></div><textarea id="memo" maxlength="2000" placeholder="台番号・気づいたこと"></textarea><button id="save">実戦データを保存</button><output id="message"></output></form>
 </main><dialog><button id="close">閉じる ×</button><h2>実戦履歴</h2><div id="list"></div></dialog>
 <script type="module">const models=[
@@ -77,6 +77,7 @@ summary{cursor:pointer}input,textarea{margin-top:4px;background:#10131c}textarea
   },
   {
     "id": "alex",
+    "groups": {"チェリー":["チェリーA1","チェリーA2","チェリーB"]},
     "name": "アレックスブライト",
     "mode": "ocr",
     "roles": [
@@ -90,7 +91,11 @@ summary{cursor:pointer}input,textarea{margin-top:4px;background:#10131c}textarea
       "BB": [309.1,303.4,295.4,284.4],
       "RB": [428.3,409.6,366.1,312.1],
       "羽": [13.4,13,12.6,12.2],
-      "3枚役": [40.5,38.1,39.2,38.3]
+      "3枚役": [40.5,38.1,39.2,38.3],
+      "チェリー": [21.078,21.102,19.897,19.671],
+      "チェリーA1": [99.8,99.8,99.8,99.8],
+      "チェリーA2": [39.5,39.7,36.3,36],
+      "チェリーB": [82.6,82.1,78.8,76.7]
     },
     "source": "https://p-town.dmm.com/specials/4369"
   },
@@ -130,6 +135,7 @@ summary{cursor:pointer}input,textarea{margin-top:4px;background:#10131c}textarea
   },
   {
     "id": "thunder-v",
+    "groups": {"チェリー":["チェリーA","チェリーB"],"スイカ":["スイカA","スイカB"]},
     "name": "スマスロ サンダーV",
     "mode": "ocr",
     "roles": ["ベル","スイカ","チェリー"],
@@ -139,7 +145,11 @@ summary{cursor:pointer}input,textarea{margin-top:4px;background:#10131c}textarea
       "RB": [434,394.8,344.9,313.6],
       "ベル": [12.5,12.6,11.9,11.2],
       "スイカ": [81.1,82.2,74.6,76.3],
-      "チェリー": [11.7,10.8,11.1,10.9]
+      "チェリー": [11.7,10.8,11.1,10.9],
+      "チェリーA": [99.8,99.8,99.8,99.8],
+      "チェリーB": [13.2,12.1,12.5,12.2],
+      "スイカA": [108.3,109.6,99.6,101.9],
+      "スイカB": [322.8,329.3,296.5,303.4]
     },
     "source": "https://www.p-world.co.jp/machine/database/10405"
   }
@@ -191,9 +201,9 @@ function scanTable(p,w,h,id='thunder-v'){
  const samples=[
  ['0c121221212113120c','001a1221212111121e','0c1a1321212113120e','0c133131313131110e','1e121121212111121e'],
  ['0c0c0808080808083f','0e0c0c0c0c0c0c0c3f','080e0c0c0c0c0c0c3f','0e080808080808083f'],
- ['1e101018181804063f'],['041a30101c1020301e'],
+ ['1e101018181804063f'],['041a30101c1020301e','1e103018183020330c'],
  ['181c1c1212123e1010','181c1c1a1a193f1818'],
- ['1e02021e1a1030101e'],['1e02021d1f3321321e','08160201173122121c'],
+ ['1e02021e1a1030101e'],['1e02021d1f3321321e','08160201173122121c','1c02021d3321321600'],
  ['3f101808080c040404'],['0c1331120e1131310e','0e3131160e1931311e','1e12121e1e1a21311e'],['1e1111313e1e10180e']]
  let result=''
  for(const [a,b,height,code] of runs){
@@ -219,13 +229,15 @@ function scanTable(p,w,h,id='thunder-v'){
  const gap=(bands[i+1]?.[0]-base)/unit
  if(Math.abs(gap-424)<6){
  const [total,BB,red,bird,RB]=[60,130,199,268,337].map(at)
- if([total,BB,red,bird,RB].every(v=>v!=null)&&BB+RB===total&&red+bird===BB)return {total,BB,RB}
+ const cherryB=at(-52)
+ if([total,BB,red,bird,RB].every(v=>v!=null)&&BB+RB===total&&red+bird===BB)return {total,BB,RB,...cherryB!=null&&{チェリーB:cherryB}}
  continue
  }
  if(base<143*unit||base+418*unit>=h)continue
  const [games,total,羽,a,b,three,grape,チェリー]=[-121,-86,61,130,199,268,337,406].map(at)
  if(games&&[total,羽,a,b,three,grape,チェリー].every(v=>v!=null&&v<=games)&&羽===a+b){
- return {games,total,羽,'3枚役':three,ぶどう:grape,チェリー}
+ const a1=at(475),a2=at(544)
+ return {games,total,羽,'3枚役':three,ぶどう:grape,チェリー,...a1!=null&&a2!=null&&a1+a2<=チェリー&&{チェリーA1:a1,チェリーA2:a2}}
  }
  }
  return null
@@ -237,7 +249,7 @@ function scanTable(p,w,h,id='thunder-v'){
  const games=at(-122),total=at(-87)
  const counts=[60,129,198,267,336].map(at)
  if(!games||total==null||counts.some(n=>n==null||n>games)||total>games)continue
- return {games,total,ベル:counts[0]+counts[1],スイカ:counts[2],チェリー:counts[3]+counts[4]}
+ return {games,total,ベル:counts[0]+counts[1],スイカ:counts[2],チェリー:counts[3]+counts[4],チェリーA:counts[3],チェリーB:counts[4]}
  }
  if(Math.abs(gap-182)<5&&bands[i+2]&&Math.abs((bands[i+2][0]-base)/unit-260)<5){
  const [v,red,RB]=[294,225,156].map(y=>digits(base-y*unit))
@@ -260,15 +272,41 @@ function combineTables(tables){
 function totals(m,c){
  return m.mode==='count'?{BB:c[buttons[0]]+c[buttons[1]],RB:c[buttons[2]]+c[buttons[3]]}:{BB:c.BB,RB:c.RB}
 }
+function groupError(m,g,c){
+ for(const [k,keys] of Object.entries(m.groups||{})){
+ const ns=keys.map(key=>c[key]).filter(n=>n!=null)
+ const sum=ns.reduce((x,y)=>x+y,0)
+ if(ns.some(n=>!Number.isInteger(n)||n<0)||sum>g)return k+'の内訳を確認してください。'
+ if(c[k]!=null&&(sum>c[k]||ns.length===keys.length&&sum!==c[k]))return k+'の合算と内訳が一致しません。'
+ }
+ return ''
+}
 function estimate(m,g,c){
  const {BB,RB}=totals(m,c)
- if(!Number.isInteger(g)||g<1||g>999999||BB+RB>g||
+ if(!Number.isInteger(g)||g<1||g>999999||BB+RB>g||groupError(m,g,c)||
  [...m.roles,...(m.mode==='count'?buttons:['BB','RB'])].some(k=>
  !(m.roles.includes(k)&&c[k]===null)&&(!Number.isInteger(c[k])||c[k]<0||c[k]>g)))return null
  const scores=m.settings.map((s,i)=>{
  const p=1/m.rates.BB[i],q=1/m.rates.RB[i]
  let ll=BB*Math.log(p)+RB*Math.log(q)+(g-BB-RB)*Math.log1p(-p-q)
- for(const k of m.roles)if(c[k]!=null&&m.rates[k]){
+ for(const k of m.roles){
+ const keys=m.groups?.[k]||[]
+ const known=keys.filter(key=>c[key]!=null)
+ if(known.length){
+ // One multinomial per group. Pool any unmeasured subtypes when the total is known.
+ let count=0,prob=0
+ for(const key of known){
+ const rate=1/m.rates[key][i]
+ ll+=c[key]*Math.log(rate);count+=c[key];prob+=rate
+ }
+ if(c[k]!=null&&known.length<keys.length){
+ const rest=keys.filter(key=>c[key]==null).reduce((v,key)=>v+1/m.rates[key][i],0)
+ ll+=(c[k]-count)*Math.log(rest);count=c[k];prob+=rest
+ }
+ ll+=(g-count)*Math.log1p(-prob)
+ continue
+ }
+ if(c[k]==null||!m.rates[k])continue
  const r=1/m.rates[k][i]
  ll+=c[k]*Math.log(r)+(g-c[k])*Math.log1p(-r)
  }
@@ -300,7 +338,7 @@ function parseOCR(text,roles,id,knownGames=0){
  const before=new Map()
  for(let i=1;i<lines.length;i++){
  const count=lines[i-1].match(/^(\d{1,6})回$/)
- const label=lines[i].match(/^(ベル[AB]?|スイカ[AB]?|チェリー[AB]?|風鈴[AB]?|氷|羽|3枚役|ぶどう|総ボーナス|BB|RB|BIG(?:BONUS)?|REG(?:ULARBONUS)?|ビッグボーナス|レギュラーボーナス)(?:合算|回数|当選回数)?$/)
+ const label=lines[i].match(/^(ベル[AB]?|スイカ[AB]?|チェリー(?:A[12]?|B)?|風鈴[AB]?|氷|羽|3枚役|ぶどう|総ボーナス|BB|RB|BIG(?:BONUS)?|REG(?:ULARBONUS)?|ビッグボーナス|レギュラーボーナス)(?:合算)?(?:回数|当選回数)?$/)
  if(!count||!label)continue
  const ratio=lines[i+1]?.match(/^\(?1[\/／](\d+(?:\.\d+)?)\)?$/)
  const n=Number(count[1])
@@ -315,13 +353,15 @@ function parseOCR(text,roles,id,knownGames=0){
  return line
  }).filter(Boolean)
  }
- for(const k of ['games','BB','RB','総ボーナス',...roles]){
+ const sub=id==='alex'?['チェリーA1','チェリーA2','チェリーB']:id==='thunder-v'?['チェリーA','チェリーB','スイカA','スイカB']:[]
+ for(const k of ['games','BB','RB','総ボーナス',...roles,...sub]){
  const pattern=new RegExp('^(?:[^ぁ-んァ-ヶ一-龠A-Z0-9]*)(?:通常時|通常|累計|総)?('+ (aliases[k]||k) +')(?:成立|出現|合算|合計|獲得|当選|入賞|回数|数|[(]合算[)]|[:=•-])*([0-9]{1,6})(?:回|G|ゲーム|$|[(])')
  for(let i=0;i<lines.length;i++){
  const match=pattern.exec(lines[i])||(!/\d$/.test(lines[i])&&/^\d/.test(lines[i+1])&&pattern.exec(lines[i]+lines[i+1]))
  if(match){out[k]=Number(match[2]);break}
  }
  }
+ if(id==='alex'&&out.チェリー==null&&sub.every(k=>out[k]!=null))out.チェリー=sub.reduce((sum,k)=>sum+out[k],0)
  if(id==='thunder-v'){
  const normal=lines.join('\n').split(/(?:BIG|BB|ビッグ|ボーナス)中/)[0]
  const parts=parseOCR(normal,roles.flatMap(k=>[k,k+'A',k+'B']),null,games)
@@ -413,7 +453,8 @@ function switchMachine(){
  m=models.find(x=>x.id===$('machine').value)
  selected[m.mode]=m.id
  const counting=m.mode==='count'
- d=drafts[m.id]??={games:'',counts:Object.fromEntries([...m.roles,...(counting?buttons:['BB','RB'])].map(k=>[k,counting?0:null])),stack:[],memo:''}
+ const fields=[...m.roles,...Object.values(m.groups||{}).flat()]
+ d=drafts[m.id]??={games:'',counts:Object.fromEntries([...fields,...(counting?buttons:['BB','RB'])].map(k=>[k,counting?0:null])),stack:[],memo:''}
  $('games').value=d.games
  $('memo').value=d.memo
  $('upload').hidden=counting
@@ -421,13 +462,13 @@ function switchMachine(){
  $('undo').hidden=!counting
  $('tie').textContent=m.id==='thunder-v'?'通常時の小役は各A＋Bの合計回数を入力してください。BIG中のベルは除きます。':m.id==='neo'?'ぶどうは設定1〜5、REGは5・6が同値です。重なる場合は上位の色を表示します。':''
  $('title').textContent=counting?'小役・ボーナス':'読み取り結果の編集'
- if(m.id==='alex')$('tie').textContent='羽・チェリーは合算回数、3枚役は通常時の羽鳥回数です。BB中の羽鳥は除きます。'
+ if(m.groups)$('tie').textContent=(m.id==='alex'?'3枚役は通常時の羽鳥です。':'ベルは通常時の合算です。スイカは合算のみでも判別できます。')+' 内訳は任意です。未計測は空欄にしてください。合算と内訳は二重計上しません。'
  $('shot').value=''
  $('raw').value=d.raw||''
  $('textPanel').open=false
  $('status').textContent='同じ実戦の基本情報とボーナス内訳を2枚まとめて選択できます。画像は端末内で処理します。'
  $('fields').replaceChildren()
- for(const k of counting?[...m.roles,...buttons]:['BB','RB',...m.roles]){
+ for(const k of counting?[...m.roles,...buttons]:['BB','RB',...fields]){
  const el=document.createElement(counting?'div':'label')
  if(counting){
  el.className='tile'
@@ -436,10 +477,19 @@ function switchMachine(){
  el.firstChild.onclick=()=>change(k,1)
  el.lastChild.onclick=()=>change(k,-1)
  }else{
- el.textContent=k+(m.rates[k]?'':'（記録のみ）')
+ el.textContent=k+(m.groups?.[k]?'合算':m.rates[k]?'':'（記録のみ）')
  const field=document.createElement('input')
  field.type='number';field.inputMode='numeric';field.min=0;field.id=k;field.value=d.counts[k]??''
- field.oninput=()=>{d.counts[k]=field.value===''?null:Number(field.value);update()}
+ field.oninput=()=>{
+ d.counts[k]=field.value===''?null:Number(field.value)
+ for(const [key,parts] of Object.entries(m.groups||{})){
+ if(parts.includes(k)&&parts.every(x=>d.counts[x]!=null)){
+ d.counts[key]=parts.reduce((sum,x)=>sum+d.counts[x],0)
+ $(key).value=d.counts[key]
+ }
+ }
+ update()
+ }
  el.append(field)
  }
  $('fields').append(el)
@@ -480,6 +530,11 @@ function update(){
  $('save').disabled=!result||busy
  $('best').textContent=result?'BB '+BB+'　RB '+RB:''
  $('hint').textContent=result?'推測値は試行数や計測の精度に左右されます。':'G数とBB・RBを入力してください。各回数とボーナス合計はG数以下の整数です。'
+ if(g>0&&groupError(m,g,c))$('hint').textContent=groupError(m,g,c)
+ if(result&&m.groups)$('hint').textContent=Object.entries(m.groups).map(([key,parts])=>{
+ const known=parts.filter(x=>c[x]!=null)
+ return key+' '+(known.length===parts.length?'内訳で推測':known.length?'一部の内訳を使用':c[key]!=null?'合算で推測':'未計測')
+ }).join(' ／ ')
  $('chart').innerHTML=m.settings.map(s=>'<div class="row '+(result&&result[s]===max?'top':'')+'">設定 '+s+'<div><span style="width:'+(result?.[s]||0)+'%"></span></div><em>'+(result?result[s].toFixed(1)+'%':'—')+'</em></div>').join('')
 }
 $('undo').onclick=()=>{const [k,n]=d.stack.pop();d.counts[k]-=n;update()}
@@ -492,12 +547,15 @@ mode('count')
 function applyText(text){
  d.raw=$('raw').value=text
  const values=parseOCR(text,m.roles,m.id,Number(d.games))
+ for(const [key,parts] of Object.entries(m.groups||{})){
+ if(values[key]!=null)for(const k of parts)if(values[k]==null){d.counts[k]=null;$(k).value=''}
+ }
  for(const [k,v] of Object.entries(values)){
  $(k).value=v
  if(k==='games')d.games=v
  else d.counts[k]=v
  }
- const missing=['games',...Object.keys(d.counts)].filter(k=>values[k]==null).map(k=>k==='games'?'G数':k)
+ const missing=['games','BB','RB',...m.roles].filter(k=>values[k]==null).map(k=>k==='games'?'G数':k)
  $('textPanel').open=!Object.keys(values).length
  $('status').textContent=Object.keys(values).length+'項目を反映。'+(missing.length?'未検出（変更なし） '+missing.join('、')+'。':'')+'画像と照合してください。'
  update()
@@ -663,3 +721,4 @@ $('historyBtn').onclick=async()=>{
  }catch{list.textContent='履歴を取得できませんでした。'}
 }
 </script></html>
+
