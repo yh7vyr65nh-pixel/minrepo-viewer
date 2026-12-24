@@ -76,6 +76,19 @@ summary{cursor:pointer}input,textarea{margin-top:4px;background:#10131c}textarea
     "source": "https://zenailab.jp/juggler-count-ai/machines/gogojuggler3/"
   },
   {
+    "id": "mr",
+    "name": "ミスタージャグラー",
+    "mode": "count",
+    "roles": ["ぶどう"],
+    "settings": [1,2,3,4,5,6],
+    "rates": {
+      "BB": [268.6,267.5,260.1,249.2,240.9,237.4],
+      "RB": [374.5,354.2,331,291.3,257,237.4],
+      "ぶどう": [6.29,6.22,6.15,6.09,6.02,5.96]
+    },
+    "source": "https://zenailab.jp/juggler-count-ai/machines/mrjuggler/"
+  },
+  {
     "id": "alex",
     "groups": {"チェリー":["チェリーA1","チェリーA2","チェリーB"]},
     "name": "アレックスブライト",
@@ -462,6 +475,7 @@ function switchMachine(){
  $('undo').hidden=!counting
  $('tie').textContent=m.id==='thunder-v'?'通常時の小役は各A＋Bの合計回数を入力してください。BIG中のベルは除きます。':m.id==='neo'?'ぶどうは設定1〜5、REGは5・6が同値です。重なる場合は上位の色を表示します。':''
  $('title').textContent=counting?'小役・ボーナス':'読み取り結果の編集'
+ if(m.id==='mr')$('tie').textContent='ぶどうの判別には推定値を使用しています。'
  if(m.groups)$('tie').textContent=(m.id==='alex'?'3枚役は通常時の羽鳥です。':'ベルは通常時の合算です。スイカは合算のみでも判別できます。')+' 内訳は任意です。未計測は空欄にしてください。合算と内訳は二重計上しません。'
  $('shot').value=''
  $('raw').value=d.raw||''
